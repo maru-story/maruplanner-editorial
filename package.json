@@ -1,0 +1,25 @@
+{
+  "name": "maruplanner-editorial",
+  "version": "0.1.0",
+  "private": true,
+  "description": "AI Editorial Wedding Invitation (Maruplanner v1) — Turborepo monorepo",
+  "packageManager": "pnpm@10.33.0",
+  "engines": {
+    "node": ">=22.0.0",
+    "pnpm": ">=10.0.0"
+  },
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.4",
+    "eslint": "^9.39.4",
+    "turbo": "^2.5.4",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.46.0"
+  }
+}
