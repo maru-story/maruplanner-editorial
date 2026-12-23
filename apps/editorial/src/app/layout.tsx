@@ -16,7 +16,7 @@ export default function RootLayout({
   const tokenStyle = buildTokenCssVariables(tokens);
 
   return (
-    <html lang="id" style={tokenStyle}>
+    <html lang={tokens.locale} style={tokenStyle}>
       <body className="min-h-screen antialiased">{children}</body>
     </html>
   );

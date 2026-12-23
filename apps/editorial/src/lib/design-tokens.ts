@@ -11,16 +11,15 @@ export function getDefaultDesignTokens(): DesignTokensV1 {
 
 export function buildTokenCssVariables(tokens: DesignTokensV1): CSSProperties {
   return {
-    '--mp-dominant': tokens.palette.dominant,
-    '--mp-accent': tokens.palette.accent,
+    '--mp-background': tokens.palette.background,
     '--mp-surface': tokens.palette.surface,
-    '--mp-text': tokens.palette.text,
-    '--mp-font-display': `"${tokens.typography.displayFont}", "Iowan Old Style", Georgia, serif`,
-    '--mp-font-body': `"${tokens.typography.bodyFont}", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`,
-    '--mp-font-accent': `"${tokens.typography.accentFont}", ui-monospace, SFMono-Regular, Menlo, monospace`,
-    '--mp-motion-fast': `${tokens.motion.durationFastMs}ms`,
-    '--mp-motion-base': `${tokens.motion.durationBaseMs}ms`,
-    '--mp-motion-slow': `${tokens.motion.durationSlowMs}ms`,
+    '--mp-primary': tokens.palette.primary,
+    '--mp-accent': tokens.palette.accent,
+    '--mp-text-primary': tokens.palette.text_primary,
+    '--mp-text-muted': tokens.palette.text_muted,
+    '--mp-font-heading': `"${tokens.typography.heading_family}", "Iowan Old Style", Georgia, serif`,
+    '--mp-font-body': `"${tokens.typography.body_family}", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`,
+    '--mp-motion-duration': `${tokens.motion.duration_ms}ms`,
     '--mp-motion-easing': tokens.motion.easing,
   } as CSSProperties;
 }

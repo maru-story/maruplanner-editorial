@@ -28,17 +28,17 @@ export default async function PersonalizedGuestStubPage({ params }: GuestPagePro
             {eventTitle}
           </h1>
           <p className="mt-4 font-accent text-xs opacity-75">
-            Path: /{eventSlug}/{guestSlug} · Format: {tokens.eventFormat}
+            Path: /{eventSlug}/{guestSlug} · Format: {tokens.event_format}
           </p>
         </header>
 
-        <section className="border border-current/15 bg-[var(--mp-dominant)] p-6">
+        <section className="border border-current/15 bg-[var(--mp-surface)] p-6">
           <p className="font-accent text-[11px] uppercase tracking-[0.18em] opacity-75">
             Guest-Targeted Route Ready
           </p>
           <p className="mt-3 text-sm leading-relaxed opacity-85">
-            Personalized guest slug routing is wired on DesignTokens v{tokens.schemaVersion} (
-            {tokens.artDirection}). Guest RSVP and QR check-in payload hydration connect in Fase 2
+            Personalized guest slug routing is wired on DesignTokens v{tokens.schema_version} (
+            {tokens.art_direction}). Guest RSVP and QR check-in payload hydration connect in Fase 2
             and Fase 6.
           </p>
         </section>

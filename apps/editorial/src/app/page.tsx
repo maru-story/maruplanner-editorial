@@ -19,10 +19,12 @@ const SAMPLE_ROUTES = [
 export default function EditorialHomePage() {
   const tokens = getDefaultDesignTokens();
   const swatches = [
+    { name: 'Background', value: tokens.palette.background },
     { name: 'Surface', value: tokens.palette.surface },
-    { name: 'Dominant', value: tokens.palette.dominant },
+    { name: 'Primary', value: tokens.palette.primary },
     { name: 'Accent', value: tokens.palette.accent },
-    { name: 'Text', value: tokens.palette.text },
+    { name: 'Text Primary', value: tokens.palette.text_primary },
+    { name: 'Text Muted', value: tokens.palette.text_muted },
   ];
 
   return (
@@ -38,7 +40,7 @@ export default function EditorialHomePage() {
             </p>
           </div>
           <h1 className="font-display mt-5 text-4xl font-normal leading-[1.08] tracking-[-0.01em] sm:text-6xl">
-            Editorial renderer shell, validated against DesignTokens v{tokens.schemaVersion}.
+            Editorial renderer shell, validated against DesignTokens v{tokens.schema_version}.
           </h1>
           <p className="mt-5 max-w-2xl text-base leading-relaxed opacity-80">
             Path-routed invitation surface consuming shared Zod v1 tokens with CSS custom
@@ -54,19 +56,19 @@ export default function EditorialHomePage() {
               id="active-preset-heading"
               className="font-accent text-xs uppercase tracking-[0.18em] opacity-75"
             >
-              Validated Sample Preset ({tokens.artDirection})
+              Validated Sample Preset ({tokens.art_direction})
             </h2>
             <span className="font-accent text-xs opacity-75">
-              WCAG {tokens.palette.contrast.wcagLevel} ·{' '}
-              {tokens.palette.contrast.textOnSurfaceRatio}:1
+              WCAG {tokens.palette.contrast.wcag_level} ·{' '}
+              {tokens.palette.contrast.text_on_background}:1
             </span>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-4">
+          <div className="grid gap-3 sm:grid-cols-3">
             {swatches.map((swatch) => (
               <div
                 key={swatch.name}
-                className="border border-current/15 bg-[var(--mp-surface)] p-3.5"
+                className="border border-current/15 bg-[var(--mp-background)] p-3.5"
               >
                 <div
                   aria-hidden="true"
@@ -79,19 +81,19 @@ export default function EditorialHomePage() {
             ))}
           </div>
 
-          <dl className="grid gap-3 border border-current/15 bg-[var(--mp-dominant)] p-4 text-xs sm:grid-cols-3">
+          <dl className="grid gap-3 border border-current/15 bg-[var(--mp-surface)] p-4 text-xs sm:grid-cols-3">
             <div>
               <dt className="font-accent uppercase tracking-[0.14em] opacity-70">Visual Pacing</dt>
-              <dd className="mt-1 font-medium">{tokens.visualPacing}</dd>
+              <dd className="mt-1 font-medium">{tokens.visual_pacing}</dd>
             </div>
             <div>
               <dt className="font-accent uppercase tracking-[0.14em] opacity-70">Event Format</dt>
-              <dd className="mt-1 font-medium">{tokens.eventFormat}</dd>
+              <dd className="mt-1 font-medium">{tokens.event_format}</dd>
             </div>
             <div>
               <dt className="font-accent uppercase tracking-[0.14em] opacity-70">Typography</dt>
               <dd className="mt-1 font-medium">
-                {tokens.typography.displayFont} / {tokens.typography.bodyFont}
+                {tokens.typography.heading_family} / {tokens.typography.body_family}
               </dd>
             </div>
           </dl>
@@ -109,7 +111,7 @@ export default function EditorialHomePage() {
               <li key={item.href}>
                 <Link
                   href={item.href}
-                  className="flex flex-wrap items-baseline justify-between gap-2 border border-current/15 px-4 py-3.5 transition-colors hover:bg-[var(--mp-dominant)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--mp-accent)]"
+                  className="flex flex-wrap items-baseline justify-between gap-2 border border-current/15 px-4 py-3.5 transition-colors hover:bg-[var(--mp-surface)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--mp-accent)]"
                 >
                   <span className="font-display text-2xl">{item.label}</span>
                   <span className="font-accent text-xs opacity-75">

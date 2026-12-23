@@ -2,9 +2,22 @@
 
 import { useCallback, useEffect, useState } from 'react';
 
-interface ApiHealthPayload {
-  status?: 'healthy' | 'degraded' | 'unhealthy';
-  version?: string;
+export interface ApiHealthDependencyStatus {
+  status: 'up' | 'down';
+  latency: number;
+}
+
+export interface ApiHealthResponse {
+  status: 'healthy' | 'degraded' | 'unhealthy';
+  timestamp: string;
+  version: string;
+  uptime: number;
+  dependencies: {
+    postgresql: ApiHealthDependencyStatus;
+    redis_cache: ApiHealthDependencyStatus;
+    redis_pubsub: ApiHealthDependencyStatus;
+    websocket: ApiHealthDependencyStatus;
+  };
 }
 
 type ConnectionState =
@@ -33,19 +46,19 @@ export function ApiHealthStatus() {
         signal: controller.signal,
       });
 
-      const payload = (await response.json().catch(() => ({}))) as ApiHealthPayload;
+      const payload = (await response.json().catch(() => ({}))) as Partial<ApiHealthResponse>;
 
-      if (response.ok && (payload.status === 'healthy' || payload.status === 'degraded')) {
+      if (payload.status === 'unhealthy' || !response.ok) {
+        setState({ kind: 'unhealthy', httpStatus: response.status });
+        return;
+      }
+
+      if (payload.status === 'healthy' || payload.status === 'degraded') {
         setState({ kind: 'online', status: payload.status, version: payload.version });
         return;
       }
 
-      if (response.ok) {
-        setState({ kind: 'online', status: 'healthy', version: payload.version });
-        return;
-      }
-
-      setState({ kind: 'unhealthy', httpStatus: response.status });
+      setState({ kind: 'online', status: 'healthy', version: payload.version });
     } catch {
       setState({ kind: 'offline' });
     } finally {
@@ -62,7 +75,7 @@ export function ApiHealthStatus() {
   return (
     <section
       aria-label="API Connectivity"
-      className="border border-current/15 bg-[var(--mp-dominant)] px-5 py-4"
+      className="border border-current/15 bg-[var(--mp-surface)] px-5 py-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-1">
@@ -82,7 +95,7 @@ export function ApiHealthStatus() {
         <button
           type="button"
           onClick={() => void checkHealth()}
-          className="border border-[var(--mp-text)] px-3.5 py-1.5 font-accent text-xs uppercase tracking-[0.14em] transition-colors hover:bg-[var(--mp-text)] hover:text-[var(--mp-surface)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--mp-accent)]"
+          className="border border-[var(--mp-text-primary)] px-3.5 py-1.5 font-accent text-xs uppercase tracking-[0.14em] transition-colors hover:bg-[var(--mp-text-primary)] hover:text-[var(--mp-background)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--mp-accent)]"
         >
           Recheck
         </button>
