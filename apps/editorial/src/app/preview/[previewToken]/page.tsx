@@ -23,11 +23,11 @@ export default async function GuardedPreviewStubPage({ params }: PreviewPageProp
             Live preview surface reserved for Fase 2–3.
           </h1>
           <p className="mt-4 font-accent text-xs opacity-75">
-            Token: {previewToken} · Preset: {tokens.artDirection} · Schema v{tokens.schemaVersion}
+            Token: {previewToken} · Preset: {tokens.art_direction} · Schema v{tokens.schema_version}
           </p>
         </header>
 
-        <section className="border border-current/15 bg-[var(--mp-dominant)] p-6">
+        <section className="border border-current/15 bg-[var(--mp-surface)] p-6">
           <p className="font-accent text-[11px] uppercase tracking-[0.18em] opacity-75">
             Preview Boundary
           </p>

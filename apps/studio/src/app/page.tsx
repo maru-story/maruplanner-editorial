@@ -6,10 +6,10 @@ import {
 import { ApiHealthStatus } from '@/components/api-health-status';
 
 const ART_DIRECTION_LABELS: Record<(typeof ArtDirectionSchema.options)[number], string> = {
-  'editorial-magazine': 'Editorial Magazine',
-  'modern-gallery': 'Modern Gallery',
+  editorial_magazine: 'Editorial Magazine',
+  modern_gallery: 'Modern Gallery',
   cinema: 'Cinema',
-  'music-vinyl': 'Music / Vinyl',
+  music_vinyl: 'Music / Vinyl',
 };
 
 export default function StudioHomePage() {
@@ -27,7 +27,7 @@ export default function StudioHomePage() {
               Maruplanner Studio · Fase 0
             </p>
             <p className="font-mono-label text-[11px] uppercase tracking-[0.16em] text-[#57534e]">
-              Port 3001 · Schema v{defaultTokens.schemaVersion}
+              Port 3001 · Schema v{defaultTokens.schema_version}
             </p>
           </div>
           <h1 className="font-display mt-5 text-4xl font-normal leading-[1.08] tracking-[-0.01em] text-[#1c1917] sm:text-6xl">
@@ -50,7 +50,7 @@ export default function StudioHomePage() {
               Locked Charter v1 Art Directions
             </h2>
             <span className="font-mono-label text-xs text-[#57534e]">
-              Default: {defaultTokens.artDirection}
+              Default: {defaultTokens.art_direction}
             </span>
           </div>
           <ol className="grid gap-3 sm:grid-cols-2">

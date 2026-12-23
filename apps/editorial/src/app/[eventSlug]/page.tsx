@@ -24,11 +24,11 @@ export default async function EventInvitationStubPage({ params }: EventPageProps
             {displayTitle}
           </h1>
           <p className="mt-4 font-accent text-xs opacity-75">
-            Slug: /{eventSlug} · Direction: {tokens.artDirection} · Pacing: {tokens.visualPacing}
+            Slug: /{eventSlug} · Direction: {tokens.art_direction} · Pacing: {tokens.visual_pacing}
           </p>
         </header>
 
-        <section className="border border-current/15 bg-[var(--mp-dominant)] p-6">
+        <section className="border border-current/15 bg-[var(--mp-surface)] p-6">
           <p className="font-accent text-[11px] uppercase tracking-[0.18em] opacity-75">
             Fase 0 Invitation Shell
           </p>
@@ -45,7 +45,7 @@ export default async function EventInvitationStubPage({ params }: EventPageProps
         <Link href="/" className="underline underline-offset-4 hover:text-[var(--mp-accent)]">
           Back to Editorial Shell
         </Link>
-        <span className="opacity-70">WCAG {tokens.palette.contrast.wcagLevel}</span>
+        <span className="opacity-70">WCAG {tokens.palette.contrast.wcag_level}</span>
       </footer>
     </main>
   );

@@ -2,10 +2,22 @@
 
 import { useCallback, useEffect, useState } from 'react';
 
-interface ApiHealthPayload {
-  status?: 'healthy' | 'degraded' | 'unhealthy';
-  version?: string;
-  uptime?: number;
+export interface ApiHealthDependencyStatus {
+  status: 'up' | 'down';
+  latency: number;
+}
+
+export interface ApiHealthResponse {
+  status: 'healthy' | 'degraded' | 'unhealthy';
+  timestamp: string;
+  version: string;
+  uptime: number;
+  dependencies: {
+    postgresql: ApiHealthDependencyStatus;
+    redis_cache: ApiHealthDependencyStatus;
+    redis_pubsub: ApiHealthDependencyStatus;
+    websocket: ApiHealthDependencyStatus;
+  };
 }
 
 type ConnectionState =
@@ -34,19 +46,19 @@ export function ApiHealthStatus() {
         signal: controller.signal,
       });
 
-      const payload = (await response.json().catch(() => ({}))) as ApiHealthPayload;
+      const payload = (await response.json().catch(() => ({}))) as Partial<ApiHealthResponse>;
 
-      if (response.ok && (payload.status === 'healthy' || payload.status === 'degraded')) {
+      if (payload.status === 'unhealthy' || !response.ok) {
+        setState({ kind: 'unhealthy', httpStatus: response.status });
+        return;
+      }
+
+      if (payload.status === 'healthy' || payload.status === 'degraded') {
         setState({ kind: 'online', status: payload.status, version: payload.version });
         return;
       }
 
-      if (response.ok) {
-        setState({ kind: 'online', status: 'healthy', version: payload.version });
-        return;
-      }
-
-      setState({ kind: 'unhealthy', httpStatus: response.status });
+      setState({ kind: 'online', status: 'healthy', version: payload.version });
     } catch {
       setState({ kind: 'offline' });
     } finally {
