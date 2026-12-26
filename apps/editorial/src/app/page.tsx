@@ -3,6 +3,11 @@ import { ApiHealthStatus } from '@/components/api-health-status';
 import { getDefaultDesignTokens } from '@/lib/design-tokens';
 
 const SAMPLE_ROUTES = [
+  {
+    href: '/tokens-preview',
+    label: 'Editorial Token & Photo Showcase',
+    route: '/tokens-preview · Fase 2 Prep',
+  },
   { href: '/demo-couple', label: 'Event Invitation Stub', route: '/[eventSlug] · ISR 10s' },
   {
     href: '/demo-couple/budi-santoso',

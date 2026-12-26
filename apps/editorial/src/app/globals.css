@@ -1,16 +1,82 @@
 @import "tailwindcss";
 
-body {
-  background-color: var(--mp-background, #faf7f2);
-  color: var(--mp-text-primary, #1c1917);
-  font-family: var(--mp-font-body, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif);
-  -webkit-font-smoothing: antialiased;
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--mp-background, #faf7f2);
+    color: var(--mp-text-primary, #1c1917);
+    font-family: var(--mp-font-body, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif);
+    -webkit-font-smoothing: antialiased;
+    overflow-x: clip;
+  }
+
+  a[href],
+  button:not(:disabled),
+  summary,
+  select,
+  [role="tab"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
 }
 
 .font-display {
   font-family: var(--mp-font-heading, Georgia, serif);
 }
 
+.font-label {
+  font-family: var(--mp-font-label, var(--mp-font-body, sans-serif));
+}
+
 .font-accent {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: var(--mp-font-label, var(--mp-font-body, sans-serif));
+}
+
+@keyframes mpEditorialCue {
+  0% {
+    opacity: 0.35;
+    transform: translateY(var(--mp-motion-distance, 8px));
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.mp-motion-cue {
+  animation: mpEditorialCue var(--mp-motion-duration, 320ms)
+    var(--mp-motion-easing, cubic-bezier(0.22, 1, 0.36, 1)) 1 both;
+}
+
+.mp-photo-zoom {
+  transition: transform var(--mp-motion-duration, 320ms)
+    var(--mp-motion-easing, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.mp-photo-frame:hover .mp-photo-zoom {
+  transform: scale(1.025);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .mp-motion-cue {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+
+  .mp-photo-zoom,
+  .mp-photo-frame:hover .mp-photo-zoom {
+    transition: none;
+    transform: none;
+  }
 }
