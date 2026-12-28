@@ -412,6 +412,10 @@ for (const [width, height] of [
     await send(cms + '.invalid', tokens);
     await send(cms, { ...tokens, preview: false });
     await send(cms, { ...tokens, copy: { ...tokens.copy, tagline: '<script>' } });
+    for (const background of ['#FAF7F2; background-image: url(https://evil.com)', '#FAF', '', 7]) {
+      await send(cms, { ...tokens, palette: { ...tokens.palette, background } });
+    }
+    await expect(page.locator('section')).toHaveCount(4);
     await expect(page.locator('main')).toHaveAttribute('data-cover', 'right');
     await send(cms, tokens);
     await expect(page.locator('main')).toHaveAttribute('data-cover', 'left');

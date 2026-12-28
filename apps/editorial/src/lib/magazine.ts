@@ -2,6 +2,7 @@ import {
   DEFAULT_DESIGN_TOKENS_V1,
   DesignTokensV1Schema,
   EventFormatSchema,
+  HexColorSchema,
   VisualPacingSchema,
   VISUAL_PACING_MOTION,
   validateTokenContrast,
@@ -103,7 +104,11 @@ const update = z
       palette: fields.palette
         .strict()
         .refine(
+          // Zod v3 still runs refine when a child hex fails, and the contrast helpers throw on bad hex.
           (p) =>
+            [p.background, p.surface, p.primary, p.accent, p.text_primary, p.text_muted].every(
+              (c) => HexColorSchema.safeParse(c).success,
+            ) &&
             validateTokenContrast(p).pass &&
             [p.primary, p.text_muted, p.accent].every(
               (c) => computeContrastRatio(c, p.background) >= 4.5,

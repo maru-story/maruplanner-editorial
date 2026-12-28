@@ -87,3 +87,15 @@ it('rejects malformed envelopes, markup, style injection and privilege changes',
     expect(previewUpdate({ origin, data: bad }, true, sample)).toBe(sample);
   }
 });
+
+it('rejects malformed palette hex without throwing', () => {
+  vi.stubEnv('NEXT_PUBLIC_CMS_URL', origin);
+  const keys = ['background', 'surface', 'primary', 'accent', 'text_primary', 'text_muted'];
+  for (const key of keys) {
+    for (const hex of ['#FAF7F2; background-image: url(https://evil.com)', '#FAF', '', 42, null]) {
+      const bad = { ...data, payload: { ...legacy, palette: { ...legacy.palette, [key]: hex } } };
+      expect(() => previewUpdate({ origin, data: bad }, true, sample)).not.toThrow();
+      expect(previewUpdate({ origin, data: bad }, true, sample)).toBe(sample);
+    }
+  }
+});
