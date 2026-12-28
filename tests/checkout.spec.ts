@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { DEFAULT_DESIGN_TOKENS_V1 } from '../packages/design-tokens/src/defaults';
 
 async function checkOverlap(page: Page) {
   for (const bottom of [false, true]) {
@@ -161,7 +162,7 @@ for (const [size, width, height] of [
         await click('Indonesia');
       }
     }
-    await page.goto('http://127.0.0.1:3002/tokens-preview');
+    await page.goto('http://127.0.0.1:4312/tokens-preview');
     await audit(page);
     expect(errors).toEqual([]);
   });
@@ -237,9 +238,7 @@ async function passwordForm(page: Page) {
     timeout: 3000,
   });
 }
-test('production Explicit Login Handoff ignores bearer and redirect paths', async ({
-  page,
-}) => {
+test('production Explicit Login Handoff ignores bearer and redirect paths', async ({ page }) => {
   await page.addInitScript(() => {
     const original = window.fetch;
     window.fetch = (input, init) => {
@@ -260,7 +259,7 @@ test('production Explicit Login Handoff ignores bearer and redirect paths', asyn
   const tenant = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
   const event = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
   for (const redirect_path of ['/login', '/other', 'https://evil.invalid', '/login?' + secret]) {
-    await page.route('http://127.0.0.1:3002/v1/auth/set-password', (route) =>
+    await page.route('http://127.0.0.1:4312/v1/auth/set-password', (route) =>
       route.fulfill({
         json: {
           access_token: redirect_path === '/other' ? undefined : secret,
@@ -277,14 +276,18 @@ test('production Explicit Login Handoff ignores bearer and redirect paths', asyn
     expect(request.postDataJSON()).toEqual({ token: 'setup', password: 'test-password' });
     expect.soft(await page.locator('html').getAttribute('data-credentials')).toBe('omit');
     const visible = await page.evaluate(() =>
-      JSON.stringify([document.body.innerHTML, localStorage, sessionStorage, location.href, document.cookie]),
+      JSON.stringify([
+        document.body.innerHTML,
+        localStorage,
+        sessionStorage,
+        location.href,
+        document.cookie,
+      ]),
     );
     for (const value of [secret, tenant, event]) expect(visible).not.toContain(value);
-    await expect.soft(page.getByRole('link', { name: 'Masuk CMS' })).toHaveAttribute(
-      'href',
-      'https://cms.example.com/login',
-      { timeout: 1000 },
-    );
+    await expect
+      .soft(page.getByRole('link', { name: 'Masuk CMS' }))
+      .toHaveAttribute('href', 'https://cms.example.com/login', { timeout: 1000 });
     await expect.soft(page.getByRole('status')).toContainText('Couple CMS', { timeout: 1000 });
     expect(leaks).toEqual([]);
   }
@@ -316,5 +319,126 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
     }
     await expect(section).toHaveCSS('opacity', '1');
     await expect(section).toHaveCSS('transform', 'none');
+  });
+}
+
+for (const [width, height] of [
+  [390, 844],
+  [1440, 900],
+] as const) {
+  test('production magazine ' + width, async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text());
+    });
+    await page.setViewportSize({ width, height });
+    const origin = 'http://127.0.0.1:4312';
+    const capture = async (selector: string, name: string) => {
+      await page.locator(selector).evaluate((el) => el.scrollIntoView({ behavior: 'instant' }));
+      await page.screenshot({
+        path:
+          (process.env.SCREENSHOT_DIR || 'test-results') + '/mar-17-' + width + '-' + name + '.png',
+      });
+    };
+    await page.goto(origin + '/nadia-aris');
+    await expect(page.locator('section')).toHaveCount(7);
+    await expect(page.locator('.curtain')).toBeHidden();
+    await expect(page.locator('footer small')).toHaveText('Dibuat dengan Maruplanner');
+    await expect(page.locator('dd').first()).toHaveText('Minggu, 14 Februari 2027');
+    await audit(page);
+    const button = await page.locator('#cover .action').boundingBox();
+    console.log('Cover CTA bottom', width, button!.y + button!.height);
+    expect(button!.y + button!.height).toBeLessThanOrEqual(width === 390 ? 826 : height);
+    for (const id of ['story', 'akad_resepsi', 'gallery']) await capture('#' + id, id);
+    await capture('header', 'cover');
+    await capture('footer', 'watermark');
+    await page.locator('input').fill('   ');
+    await page.locator('form button').click();
+    await expect(page.locator('#name-error')).toBeVisible();
+    await page.locator('input').fill('Putri');
+    await page.locator('form button').click();
+    await expect(page.locator('output')).toContainText('Putri');
+
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, 'clipboard', {
+        value: {
+          writeText: async (text: string) => {
+            if (document.body.dataset.deny) throw new Error('denied');
+            document.body.dataset.copied = text;
+          },
+        },
+      });
+    });
+    for (const account of ['DEMO-001-Nadia', 'DEMO-002-Aris']) {
+      const button = page.getByRole('button', { name: 'Salin ' + account });
+      const status = button.locator('..').getByRole('status');
+      await button.click();
+      await expect(page.locator('body')).toHaveAttribute('data-copied', account);
+      await expect(status).toContainText('tersalin');
+      await page.evaluate(() => (document.body.dataset.deny = 'yes'));
+      await button.click();
+      await expect(status).toContainText('manual');
+      await expect(page.getByText(account, { exact: true })).toBeVisible();
+      await page.evaluate(() => delete document.body.dataset.deny);
+    }
+    await page.goto(origin + '/ayu-bima');
+    await expect(page.locator('h1')).toHaveText('Ayu & Bima');
+    await expect(page.locator('section')).toHaveCount(7);
+    await expect(page.locator('footer small')).toHaveCount(0);
+    await expect(page.locator('main')).toHaveAttribute('data-cover', 'left');
+    await expect(page.locator('main')).toHaveAttribute('data-rhythm', 'tight');
+    await audit(page);
+    await page.goto(origin + '/preview/nadia-aris');
+    await expect(page.locator('section')).toHaveCount(4);
+    await expect(page.locator('#gallery,#rsvp,#closing,footer small')).toHaveCount(0);
+    await expect(page.locator('aside a')).toHaveText(/Pilih paket/);
+    await audit(page);
+    await capture('aside', 'gate');
+    await expect(page.locator('aside a')).toHaveAttribute('href', 'http://127.0.0.1:4311/checkout');
+    await expect(page.getByRole('button', { name: /publish|terbitkan/i })).toHaveCount(0);
+    const send = async (origin: string, payload: unknown) => {
+      await page.evaluate(
+        async ({ origin, payload }) => {
+          const data = { type: 'CMS_PREVIEW_UPDATE', payload };
+          window.dispatchEvent(new MessageEvent('message', { data, origin }));
+          await new Promise(requestAnimationFrame);
+        },
+        { origin, payload },
+      );
+    };
+    const cms = 'https://cms.example.com';
+    const tokens = { ...DEFAULT_DESIGN_TOKENS_V1, event_format: 'grand_celebration' };
+    await send(cms + '.invalid', tokens);
+    await send(cms, { ...tokens, preview: false });
+    await send(cms, { ...tokens, copy: { ...tokens.copy, tagline: '<script>' } });
+    await expect(page.locator('main')).toHaveAttribute('data-cover', 'right');
+    await send(cms, tokens);
+    await expect(page.locator('main')).toHaveAttribute('data-cover', 'left');
+    await expect(page.locator('main')).toHaveAttribute('data-rhythm', 'open');
+    await expect(page.locator('section')).toHaveCount(4);
+    await page.goto(origin + '/preview/ayu-bima');
+    await audit(page);
+    await expect(page.locator('main')).toHaveAttribute('data-rhythm', 'tight');
+    for (const [visual_pacing, rhythm] of [
+      ['warm_intimate', 'steady'],
+      ['quiet_timeless', 'open'],
+      ['bold_kinetic', 'tight'],
+    ]) {
+      await send('http://127.0.0.1:4311', { ...tokens, visual_pacing });
+      await expect(page.locator('main')).toHaveAttribute('data-rhythm', rhythm);
+      await send(cms, { ...tokens, watermark_enabled: false, preview: false });
+      await expect(page.locator('footer small')).toBeVisible();
+      await expect(page.locator('section')).toHaveCount(4);
+      await expect(page.locator('#gallery,#rsvp,#closing')).toHaveCount(0);
+      await audit(page);
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      await expect(page.locator('.diptych img').first()).toHaveCSS('transform', /matrix/);
+      await expect(page.locator('.curtain')).toBeHidden();
+      await audit(page);
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await expect(page.locator('.diptych img').first()).toHaveCSS('transform', 'none');
+    }
+    expect(errors).toEqual([]);
   });
 }

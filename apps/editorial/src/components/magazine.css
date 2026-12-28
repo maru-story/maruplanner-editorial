@@ -1,0 +1,386 @@
+.magazine {
+  --paper: var(--mp-background);
+  --ink: var(--mp-primary);
+  --line: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+  --edge: max(20px, (100% - 1248px)/2);
+  --gap: clamp(64px, 7vw, 110px);
+  background: var(--paper);
+  color: var(--mp-text-primary);
+  font: 15px/1.75 var(--mp-font-body);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  &[data-rhythm='open'] {
+    --gap: clamp(80px, 10vw, 150px);
+  }
+  &[data-rhythm='tight'] {
+    --gap: clamp(48px, 5vw, 80px);
+  }
+  & :where(h1, h2, h3, blockquote, dd, strong, header > a, .curtain) {
+    font: 400 clamp(42px, 5vw, 80px)/1.05 var(--mp-font-heading);
+    text-wrap: balance;
+  }
+  & h3 {
+    font-size: clamp(30px, 3vw, 48px);
+  }
+  & :where(header, .eyebrow, dt, .action) {
+    text-transform: uppercase;
+    letter-spacing: 0.09em;
+    font-size: 12px;
+  }
+  & :where(header, nav, nav a, header a, header button, .action, .eyebrow, footer) {
+    display: flex;
+    align-items: center;
+  }
+  & header {
+    position: relative;
+    z-index: 2;
+    border-bottom: var(--line);
+    padding-inline: var(--edge);
+    min-height: 57px;
+    & > a {
+      font-size: clamp(15px, 4.8vw, 20px);
+      letter-spacing: 0.16em;
+      min-height: 44px;
+    }
+    & small {
+      margin-left: auto;
+      font-size: 11px;
+    }
+    & button {
+      border-left: var(--line);
+      margin-left: 10px;
+      padding-inline: 10px;
+      min-height: 44px;
+    }
+  }
+  & nav {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    background: var(--paper);
+    flex-direction: column;
+    align-items: stretch;
+    &[data-open='false'] {
+      display: none;
+    }
+    & a {
+      min-height: 56px;
+      padding-inline: 20px;
+      border-left: var(--line);
+    }
+    & a:last-child {
+      background: var(--ink);
+      color: var(--paper);
+    }
+  }
+  & figure {
+    position: relative;
+    overflow: hidden;
+  }
+  & img {
+    object-fit: cover;
+  }
+  & :where(section, aside, footer) {
+    padding: var(--gap) var(--edge);
+    border-bottom: var(--line);
+  }
+  & #cover {
+    display: grid;
+    gap: 18px;
+    padding-block: 24px var(--gap);
+  }
+  & .cover {
+    aspect-ratio: 4/5;
+  }
+  & .welcome {
+    display: flex;
+    flex-direction: column;
+    align-self: center;
+    gap: 12px;
+    min-width: 0;
+  }
+  & .eyebrow {
+    justify-content: space-between;
+    gap: 16px;
+    border-bottom: var(--line);
+    padding-bottom: 10px;
+    font-size: 10px;
+  }
+  & :where(.eyebrow, .welcome p, dt, footer) {
+    color: var(--mp-text-muted);
+  }
+  & h1 {
+    font-size: clamp(52px, 9vw, 112px);
+    font-weight: 300;
+    letter-spacing: -0.04em;
+  }
+  & em {
+    display: block;
+    margin-left: 10%;
+    color: var(--mp-accent);
+  }
+  & .welcome p {
+    max-width: 420px;
+    order: 2;
+  }
+  & dl {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    border-block: var(--line);
+    padding-block: 8px;
+    gap: 6px;
+  }
+  & dt {
+    font-size: 10px;
+  }
+  & dd {
+    font-size: clamp(15px, 1.4vw, 20px);
+  }
+  & .action {
+    background: var(--ink);
+    color: var(--paper);
+    border: 1px solid var(--ink);
+    justify-content: space-between;
+    padding-left: 22px;
+    min-height: 52px;
+    width: min(100%, 360px);
+  }
+  & .action span {
+    background: var(--paper);
+    color: var(--ink);
+    display: grid;
+    place-items: center;
+    width: 51px;
+    min-height: 50px;
+  }
+  & #bride_groom,
+  & #story,
+  & .schedule {
+    display: grid;
+    gap: 32px;
+  }
+  & #bride_groom div {
+    border-top: var(--line);
+    padding-top: 20px;
+  }
+  & .intro p {
+    margin-top: 32px;
+    font-size: 18px;
+  }
+  & .intro p::first-letter {
+    font: 72px/0.9 var(--mp-font-heading);
+    float: left;
+    margin-right: 8px;
+  }
+  & .diptych,
+  & .gallery {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr;
+    gap: 16px;
+    align-items: start;
+  }
+  & .portrait {
+    aspect-ratio: 3/4;
+  }
+  & .detail {
+    aspect-ratio: 4/5;
+  }
+  & .diptych .detail {
+    margin-top: 50%;
+  }
+  & .diptych img {
+    height: 126% !important;
+    top: -13% !important;
+  }
+  & blockquote {
+    grid-column: 1/-1;
+    text-align: center;
+    margin: var(--gap) auto 0;
+    max-width: 22ch;
+    font-style: italic;
+    color: var(--mp-accent);
+  }
+  & #akad_resepsi {
+    background: var(--ink);
+    color: var(--paper);
+  }
+  & .schedule {
+    margin-block: 48px;
+  }
+  & strong {
+    display: block;
+    font-size: clamp(100px, 14vw, 210px);
+  }
+  & .schedule p {
+    display: flex;
+    justify-content: space-between;
+    border-top: var(--line);
+    padding-block: 16px;
+  }
+  & .schedule a,
+  & footer a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    margin-right: 16px;
+  }
+  & .venue {
+    aspect-ratio: 16/9;
+  }
+  & .gallery {
+    margin-top: 40px;
+    grid-template-columns: repeat(3, 1fr);
+  }
+  & .gallery .cover {
+    margin-top: 20%;
+  }
+  & .envelope {
+    padding-top: 64px;
+    & p {
+      margin-block: 16px;
+      user-select: text;
+    }
+  }
+  & .envelope,
+  & form {
+    max-width: 640px;
+    margin: auto;
+  }
+  & :where(label, output, aside p, form > p:first-of-type) {
+    display: block;
+    margin-block: 24px;
+  }
+  & :where(input, select, textarea) {
+    display: block;
+    width: 100%;
+    border-bottom: 1px solid;
+    min-height: 48px;
+  }
+  & .horizon {
+    aspect-ratio: 21/9;
+    margin-bottom: 48px;
+  }
+  & #closing {
+    text-align: center;
+  }
+  & footer {
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    padding-block: 24px calc(32px + env(safe-area-inset-bottom));
+    font-size: 12px;
+  }
+  & footer small {
+    width: 100%;
+    border-top: var(--line);
+    padding-top: 20px;
+    font-size: 12px;
+  }
+  & .curtain {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 3;
+    background: var(--paper);
+    place-items: center;
+    pointer-events: none;
+  }
+  & .curtain div {
+    overflow: hidden;
+  }
+  & .curtain b,
+  & .curtain i {
+    display: block;
+  }
+  & .curtain i {
+    height: 1px;
+    background: currentColor;
+  }
+  @media (min-width: 760px) {
+    & #cover {
+      grid-template-columns: 5fr 7fr;
+      gap: 4vw;
+      padding-block: 70px;
+    }
+    & #cover .cover {
+      order: 1;
+      width: min(100%, 585px);
+      aspect-ratio: 5/6;
+      align-self: center;
+    }
+    &[data-cover='left'] #cover {
+      grid-template-columns: 7fr 5fr;
+    }
+    &[data-cover='left'] #cover .cover {
+      order: -1;
+    }
+    & .welcome {
+      gap: clamp(18px, 2.7vw, 39px);
+    }
+    & .welcome p {
+      order: 0;
+    }
+    & em {
+      margin-left: 18%;
+    }
+    & dl {
+      padding-block: 20px;
+    }
+    & .action {
+      width: 260px;
+    }
+    & #bride_groom {
+      grid-template-columns: repeat(3, 1fr);
+    }
+    & #story,
+    & .schedule {
+      grid-template-columns: 2fr 3fr;
+      gap: 6vw;
+    }
+    & .intro {
+      position: sticky;
+      top: 48px;
+      align-self: start;
+    }
+    &[data-story='image-first'] #story {
+      grid-template-columns: 3fr 2fr;
+    }
+    &[data-story='image-first'] .diptych {
+      order: -1;
+    }
+  }
+  @media (min-width: 1024px) {
+    & header button {
+      display: none;
+    }
+    & header small {
+      margin-left: 12px;
+      padding-inline: 12px;
+      border-left: var(--line);
+      font-size: 12px;
+    }
+    & nav[data-open] {
+      display: flex;
+      position: static;
+      flex-direction: row;
+      margin-left: auto;
+    }
+    & dt,
+    & .eyebrow {
+      font-size: 12px;
+    }
+  }
+}
+
+.magazine header small span:first-child {
+  display: none;
+}
+@media (min-width: 760px) {
+  .magazine header small span:first-child {
+    display: inline;
+  }
+  .magazine header small span:last-child {
+    display: none;
+  }
+}

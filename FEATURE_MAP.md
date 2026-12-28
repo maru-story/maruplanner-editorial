@@ -8,7 +8,9 @@
 | | /checkout/success | Verify the order and open the one-time password link |
 | | /auth/set-password | Confirm password, handle expired links and show Couple CMS login instructions and the invitation address |
 | apps/editorial (3002) | / and /tokens-preview | Renderer home and interactive palette, typography and curated photo preview |
-| | /[eventSlug], /[eventSlug]/[guestSlug], /preview/[previewToken] | Invitation, guest and preview route shells |
+| | /nadia-aris and /ayu-bima | Seven-section Editorial Magazine samples with local RSVP and Amplop Digital |
+| | /preview/nadia-aris and /preview/ayu-bima | First four sections and Studio checkout link |
+| | /[eventSlug], /[eventSlug]/[guestSlug], /preview/[previewToken] | Invitation, guest and preview route shells for other slugs |
 | packages/design-tokens | DesignTokensV1 | Shared snake_case schema, CSS variables, contrast utilities and credited Unsplash samples |
 
 ## Studio FSD 3.1
@@ -28,9 +30,17 @@ NEXT_PUBLIC_APP_ENV=production or VERCEL_ENV=production always blocks simulation
 
 A configured API receives real requests. Network failures never switch to a simulated payment. With a blank API URL and mock permission, sessionStorage holds orders in one tab. The mock discards passwords and consumes setup tokens synchronously. It cannot enforce cross-tab uniqueness. The backend owns production authorization, pricing and provisioning.
 
+## Editorial Magazine samples
+
+DesignTokensV1 version 1.0.0 drives the section order. The renderer filters optional gift and message slots, then renders cover, couple, story, schedule, gallery, RSVP and closing in the supplied order. Missing or duplicated core sections restore the default order. RSVP displays the reply locally. Amplop Digital sits inside RSVP and copies fictitious account labels with manual selection on failure. Neither action contacts a backend.
+
+Nadia and Aris use warm_intimate and intimate_modern. Ayu and Bima use bold_kinetic and grand_celebration. They share the sample date, venue and Unsplash photography. Only the full Nadia sample and the Ayu preview show the watermark. Preview has no publish action. The checkout link uses NEXT_PUBLIC_STUDIO_URL with a fallback to https://studio.maruplanner.my.id/checkout.
+
+Only preview accepts CMS_PREVIEW_UPDATE with a validated DesignTokensV1 payload from the exact configured Studio or CMS origin (NEXT_PUBLIC_STUDIO_URL or NEXT_PUBLIC_CMS_URL). The checkout fallback grants no messaging access. Messages cannot reorder core sections or change watermark or preview access. Event lookup, persistence, entitlement and checkout handoff beyond the link remain deferred.
+
 ## Local verification and CI
 
-Use Node 22, pnpm install --frozen-lockfile and pnpm exec playwright install chromium. Run npm run verify-editorial with ports 3001 and 3002 free and network access for Google Fonts and Unsplash. Set SCREENSHOT_DIR to retain full-page captures outside test-results. CI runs on pull requests and pushes to main. The first failed gate stops the run with exit 1. All four passing returns 0.
+Use Node 22, pnpm install --frozen-lockfile and pnpm exec playwright install chromium. Run npm run verify-editorial with verification ports 4311 and 4312 free and network access for Google Fonts and Unsplash. Set SCREENSHOT_DIR to retain full-page captures outside test-results. CI runs on pull requests and pushes to main. The first failed gate stops the run with exit 1. All four passing returns 0.
 
 1. A temporary workspace excludes local builds, caches and environment files, then installs offline from the frozen lockfile. Turbo builds all workspaces, checks types and lints.
 2. Vitest covers tokens, production guards, API headers, deduplication, setup replay and invalid dates. A UTC calendar scan checks Indonesian and English weekdays, optional commas, Jumat and Jum’at, and both month-first and day-first dates.

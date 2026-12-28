@@ -1,3 +1,4 @@
+import { Magazine } from '@/components/magazine';
 import Link from 'next/link';
 import { ApiHealthStatus } from '@/components/api-health-status';
 import { formatSlugLabel, getDefaultDesignTokens } from '@/lib/design-tokens';
@@ -10,6 +11,10 @@ interface EventPageProps {
 
 export default async function EventInvitationStubPage({ params }: EventPageProps) {
   const { eventSlug } = await params;
+  if (eventSlug === 'nadia-aris' || eventSlug === 'ayu-bima')
+    return (
+      <Magazine slug={eventSlug} preview={false} watermark_enabled={eventSlug === 'nadia-aris'} />
+    );
   const tokens = getDefaultDesignTokens();
   const displayTitle = formatSlugLabel(eventSlug);
 

@@ -7,13 +7,17 @@
     "build": "next build",
     "start": "next start --port 3002",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
   },
   "dependencies": {
+    "@gsap/react": "^2.1.2",
     "@maruplanner/design-tokens": "workspace:*",
+    "gsap": "3.12.7",
     "next": "^15.3.2",
     "react": "^19.1.0",
-    "react-dom": "^19.1.0"
+    "react-dom": "^19.1.0",
+    "zod": "^3.25.3"
   },
   "devDependencies": {
     "@next/eslint-plugin-next": "^15.3.2",
@@ -22,6 +26,7 @@
     "@types/react": "^19.1.0",
     "@types/react-dom": "^19.1.0",
     "postcss": "^8.5.3",
-    "tailwindcss": "^4.1.0"
+    "tailwindcss": "^4.1.0",
+    "vitest": "^3.2.4"
   }
 }

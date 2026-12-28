@@ -4,7 +4,6 @@ import { Studio } from './studio';
 import './globals.css';
 const heading = Cormorant_Garamond({
   subsets: ['latin'],
-  weight: ['500', '600'],
   variable: '--font-cormorant-garamond',
 });
 const body = Plus_Jakarta_Sans({ subsets: ['latin'], variable: '--font-plus-jakarta-sans' });
