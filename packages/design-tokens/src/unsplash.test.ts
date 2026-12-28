@@ -143,17 +143,18 @@ describe('Unsplash Editorial Sample Photo Pipeline', () => {
       }),
     };
 
+    const accessKey = 'test-key-from-mock';
     const mockFetch = vi.fn().mockResolvedValue(mockResponse);
 
     const result = await fetchUnsplashEditorialSamples({
-      accessKey: 'test-key-from-mock',
+      accessKey,
       fetchImpl: mockFetch as unknown as typeof fetch,
     });
 
     expect(mockFetch).toHaveBeenCalledTimes(1);
     const [, init] = mockFetch.mock.calls[0] as [string, RequestInit];
     expect((init.headers as Record<string, string>).Authorization).toBe(
-      'Client-ID test-key-from-mock',
+      `Client-ID ${accessKey}`,
     );
 
     expect(result.source).toBe('unsplash_api');

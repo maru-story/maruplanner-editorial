@@ -1,19 +1,23 @@
-import type { Metadata } from 'next';
+import { Cormorant_Garamond, Plus_Jakarta_Sans } from 'next/font/google';
+import { DEFAULT_DESIGN_TOKENS_V1, generateCssVariables } from '@maruplanner/design-tokens';
+import { Studio } from './studio';
 import './globals.css';
-
-export const metadata: Metadata = {
-  title: 'Maruplanner Studio — Editorial Wedding Foundation',
-  description: 'Fase 0 shell for the Maruplanner v1 Quiz Funnel and AI Editorial direction studio.',
-};
-
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+const heading = Cormorant_Garamond({
+  subsets: ['latin'],
+  weight: ['500', '600'],
+  variable: '--font-cormorant-garamond',
+});
+const body = Plus_Jakarta_Sans({ subsets: ['latin'], variable: '--font-plus-jakarta-sans' });
+export const metadata = { title: 'Maruplanner Studio', referrer: 'no-referrer' as const };
+export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="id">
-      <body className="min-h-screen antialiased">{children}</body>
+      <body
+        style={generateCssVariables(DEFAULT_DESIGN_TOKENS_V1) as React.CSSProperties}
+        className={heading.variable + ' ' + body.variable}
+      >
+        <Studio>{children}</Studio>
+      </body>
     </html>
   );
 }

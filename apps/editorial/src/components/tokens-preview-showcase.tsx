@@ -580,7 +580,7 @@ export function TokensPreviewShowcase({
                   href={photo.photographer_url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="underline decoration-[var(--mp-border-hairline)] underline-offset-4 hover:text-[var(--mp-accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--mp-accent)]"
+                  className="inline-flex min-h-[44px] min-w-[44px] items-center underline decoration-[var(--mp-border-hairline)] underline-offset-4 hover:text-[var(--mp-accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--mp-accent)]"
                 >
                   {photo.photographer_name}
                 </a>{' '}
@@ -589,7 +589,7 @@ export function TokensPreviewShowcase({
                   href={photo.unsplash_url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="underline decoration-[var(--mp-border-hairline)] underline-offset-4 hover:text-[var(--mp-accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--mp-accent)]"
+                  className="inline-flex min-h-[44px] min-w-[44px] items-center underline decoration-[var(--mp-border-hairline)] underline-offset-4 hover:text-[var(--mp-accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--mp-accent)]"
                 >
                   Unsplash
                 </a>
