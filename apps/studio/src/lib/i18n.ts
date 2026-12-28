@@ -40,9 +40,8 @@ export const copy = {
     open: 'Masuk CMS',
     gone: 'Tautan sudah digunakan atau kedaluwarsa.',
     back: 'Kembali ke checkout',
-    handoff: 'Cara masuk CMS',
-    cmsHelp:
-      'Tautan CMS belum tersedia. Saat tautan tersedia, masuk dengan email pembeli dan password yang baru dibuat.',
+    cmsHelp: 'Masuk ke Couple CMS dengan email pembeli yang digunakan saat checkout dan password baru kalian.',
+    cmsMissing: 'Tautan masuk belum tersedia. Buka halaman login Couple CMS saat tautan tersedia.',
     photo: 'Foto oleh',
     via: 'di',
     alt: 'Pasangan pengantin di bawah tudung putih',
@@ -87,9 +86,8 @@ export const copy = {
     open: 'Open CMS',
     gone: 'This link has expired or has already been used.',
     back: 'Return to checkout',
-    handoff: 'How to open the CMS',
-    cmsHelp:
-      'The CMS link is unavailable. Once you have it, sign in with the buyer email and your new password.',
+    cmsHelp: 'Sign in to Couple CMS with the email you used at checkout and your new password.',
+    cmsMissing: 'The sign-in link is unavailable. Open the Couple CMS login page once you have the link.',
     photo: 'Photo by',
     via: 'on',
     alt: 'Wedding couple under a white veil',

@@ -1,6 +1,7 @@
 import { afterEach, it, expect, vi } from 'vitest';
 import { assertDevMockAllowed, mockRequest } from './dev-mock-transport';
-import { checkout, orderStatus, setPassword, simulate } from './studio-api';
+import { devMockAllowed } from './market-config';
+import { cmsLogin, checkout, orderStatus, setPassword, simulate } from './studio-api';
 const body = {
   tier: 'signature',
   market_code: 'ID',
@@ -19,6 +20,13 @@ it.each(['NEXT_PUBLIC_APP_ENV', 'VERCEL_ENV', 'NODE_ENV'])('blocks production vi
   expect(assertDevMockAllowed).toThrow('disabled');
   expect(() => mockRequest('/v1/auth/set-password', {})).toThrow('disabled');
   expect(() => simulate({ order_id: '', order_receipt_token: '' }, 'PAID')).toThrow('disabled');
+});
+it('blocks a production build that only opts in to DevMock', () => {
+  vi.stubEnv('NODE_ENV', 'production');
+  vi.stubEnv('NEXT_PUBLIC_ALLOW_DEV_MOCK', 'true');
+  vi.stubEnv('NEXT_PUBLIC_APP_ENV', undefined);
+  vi.stubEnv('VERCEL_ENV', undefined);
+  expect(devMockAllowed()).toBe(false);
 });
 it('deduplicates orders, issues once and rejects concurrent replay with 410', async () => {
   const store = new Map<string, string>();
@@ -77,4 +85,11 @@ it('uses the live API with snake_case, UUID and receipt headers', async () => {
     'https://api.example.com/v1/studio/orders/123/status',
     expect.objectContaining({ method: 'GET', headers: { 'x-order-receipt-token': 'receipt' } }),
   );
+});
+
+it('builds login from only a configured HTTPS origin', () => {
+  for (const raw of ['', '/login', '//evil.invalid', 'javascript:void(0)', 'http://cms.test',
+    'https://user@cms.test', 'https:///evil.invalid', 'https://bad host', 'https://cms.test:bad'])
+    expect(cmsLogin(raw)).toBeUndefined();
+  expect(cmsLogin('https://cms.test/start?next=other#fragment')).toBe('https://cms.test/login');
 });

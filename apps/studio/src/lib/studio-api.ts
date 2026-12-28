@@ -24,7 +24,6 @@ export type Order = Pick<Checkout, 'tier' | 'buyer_email' | 'couple_name' | 'des
 };
 export type Pending = Order &
   Receipt & { status: 'pending'; payment_url: string; expires_at: string };
-type Access = { access_token: string; tenant_id: string; event_id: string; redirect_path?: string };
 export class ApiError extends Error {
   constructor(
     public status: number,
@@ -43,12 +42,13 @@ async function request<T>(
   const init: RequestInit = {
     method: body ? 'POST' : 'GET',
     cache: 'no-store',
-    ...(path === '/v1/auth/set-password' && { credentials: 'include', redirect: 'error' }),
+    ...(path === '/v1/auth/set-password' && { credentials: 'omit', redirect: 'error' }),
     headers: body ? { 'Content-Type': 'application/json', ...headers } : headers,
     body: JSON.stringify(body),
   };
   if (!base && !marketConfig.localFallback) throw new Error('Missing API URL');
   const response = base ? await fetch(base + path, init) : mockRequest(path, init);
+  if (response.ok && path === '/v1/auth/set-password') return undefined as T;
   const data = await response.json();
   if (!response.ok) throw new ApiError(response.status, data.error, data.message);
   return data;
@@ -116,22 +116,17 @@ export function paymentDestination(order: Pending) {
   throw new Error('Untrusted payment URL');
 }
 
-function cmsDestination(path?: string) {
-  const configured = destination(process.env.NEXT_PUBLIC_CMS_URL || '');
-  const trusted =
-    configured && (configured.protocol === 'https:' || configured.origin === location.origin)
-      ? configured
-      : undefined;
-  const target = destination(path || '');
-  if (target && target.origin === location.origin && !target.search) return target.href;
-  return trusted?.href;
+export function cmsLogin(raw: string) {
+  if (!/^https:\/\/[^/\\?#\s@]+(?:[/?#]|$)/i.test(raw) || /[\\\s]/.test(raw)) return;
+  try {
+    return new URL(raw).origin + '/login';
+  } catch {
+    return;
+  }
 }
 
 export async function setPassword(token: string, password: string) {
-  const access = await request<Access>('/v1/auth/set-password', { token, password });
-  if (!access.access_token?.trim()) throw new Error('Missing access token');
-  // Cross-document authentication relies on the API's HttpOnly cookie. Never forward the bearer.
-  const cms = cmsDestination(access.redirect_path);
-  if (cms && decodeURIComponent(cms).includes(access.access_token)) return { cms: undefined };
-  return { cms };
+  // Couple CMS owns login. No response fields participate in navigation.
+  await request('/v1/auth/set-password', { token, password });
+  return { cms: cmsLogin(process.env.NEXT_PUBLIC_CMS_URL || '') };
 }

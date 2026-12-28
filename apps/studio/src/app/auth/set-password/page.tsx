@@ -13,7 +13,6 @@ export default function Password() {
   const [submitted, submit] = useState(false);
   const [state, set] = useState<'idle' | 'busy' | 'gone' | 'error'>('idle');
   const [access, grant] = useState<{ cms?: string }>();
-  const [details, showDetails] = useState(false);
   const slug = params.get('slug');
   if (state === 'gone' || !token)
     return (
@@ -36,17 +35,13 @@ export default function Password() {
               {t.slug} · maruplanner.my.id/{slug}
             </p>
           )}
+          <p role="status">{t.cmsHelp}</p>
           {access.cms ? (
             <a className="cta" href={access.cms} referrerPolicy="no-referrer">
               {t.open}
             </a>
           ) : (
-            <>
-              <button className="cta" aria-expanded={details} onClick={() => showDetails(!details)}>
-                {t.handoff}
-              </button>
-              {details && <p role="status">{t.cmsHelp}</p>}
-            </>
+            <p>{t.cmsMissing}</p>
           )}
         </div>
       </>

@@ -75,6 +75,7 @@ function dispatch(entries: RecordEntry[], path: string, init: RequestInit) {
       tenant_id: entry.order.tenant_id,
       event_id: entry.order.event_id,
       access_token: uuid(),
+      redirect_path: '/login',
     });
   }
   const url = new URL(path, 'http://localhost');

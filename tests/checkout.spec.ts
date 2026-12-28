@@ -152,9 +152,13 @@ for (const [size, width, height] of [
       if (!replay) {
         await expect(page.getByText(/maruplanner.my.id\/ayu-bima/)).toBeVisible();
         await expect(page.locator('body')).not.toContainText('tenant_id');
-        await click('Cara masuk CMS');
-        await expect(page.getByRole('status')).toContainText('Tautan CMS belum tersedia');
+        await expect(page.getByRole('link', { name: 'Masuk CMS' })).toHaveCount(0);
+        await expect(page.getByRole('status')).toContainText('email pembeli');
         await audit(page, 'account-' + size);
+        await click('English');
+        await expect(page.getByRole('status')).toContainText('email you used at checkout');
+        await expect(page.getByRole('link', { name: 'Open CMS' })).toHaveCount(0);
+        await click('Indonesia');
       }
     }
     await page.goto('http://127.0.0.1:3002/tokens-preview');
@@ -233,7 +237,7 @@ async function passwordForm(page: Page) {
     timeout: 3000,
   });
 }
-test('production session handoff honors credentials and rejects untrusted redirects', async ({
+test('production Explicit Login Handoff ignores bearer and redirect paths', async ({
   page,
 }) => {
   await page.addInitScript(() => {
@@ -245,53 +249,44 @@ test('production session handoff honors credentials and rejects untrusted redire
     };
   });
   const secret = 'private-test-bearer';
-  let redirect_path = '/cms';
-  await page.route('http://127.0.0.1:3002/v1/auth/set-password', (route) =>
-    route.fulfill({
-      headers: {
-        'Access-Control-Allow-Origin': 'http://127.0.0.1:3001',
-        'Access-Control-Allow-Credentials': 'true',
-        'Set-Cookie': 'session=mock-session; HttpOnly; Path=/; SameSite=Lax',
-      },
-      json: {
-        access_token: secret,
-        tenant_id: 'private-tenant',
-        event_id: 'private-event',
-        redirect_path,
-      },
-    }),
-  );
-  await passwordForm(page);
-  await expect(page.locator('html')).toHaveAttribute('data-credentials', 'include', {
-    timeout: 2000,
+  const leaks: string[] = [];
+  page.on('console', (msg) => {
+    if (msg.text().includes(secret)) leaks.push('console');
   });
-  await expect(page.locator('body')).not.toContainText('private-');
-  expect(
-    await page.evaluate(() =>
-      JSON.stringify([localStorage, sessionStorage, location.href, document.cookie]),
-    ),
-  ).not.toContain(secret);
-  await page.route('**/cms', (route) =>
-    route.fulfill({
-      body: route.request().headers().cookie?.includes('session=mock-session')
-        ? 'session ready'
-        : 'missing',
-    }),
-  );
-  await page.getByRole('link', { name: 'Masuk CMS' }).click();
-  await expect(page.getByText('session ready')).toBeVisible();
-  for (redirect_path of [
-    'https://cms.example.com/other',
-    '//evil.invalid',
-    'javascript:void(0)',
-    'https://user@cms.example.com/start',
-    'https://cms.example.com/start?next=evil',
-  ]) {
-    await passwordForm(page);
-    await expect(page.getByRole('link', { name: 'Masuk CMS' })).toHaveAttribute(
-      'href',
-      'https://cms.example.com/start',
+  page.on('request', (req) => {
+    if (JSON.stringify([req.url(), req.headers(), req.postData()]).includes(secret))
+      leaks.push('request');
+  });
+  const tenant = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  const event = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+  for (const redirect_path of ['/login', '/other', 'https://evil.invalid', '/login?' + secret]) {
+    await page.route('http://127.0.0.1:3002/v1/auth/set-password', (route) =>
+      route.fulfill({
+        json: {
+          access_token: redirect_path === '/other' ? undefined : secret,
+          tenant_id: tenant,
+          event_id: event,
+          redirect_path,
+        },
+      }),
     );
+    const post = page.waitForRequest('**/v1/auth/set-password');
+    await passwordForm(page);
+    const request = await post;
+    expect(request.method()).toBe('POST');
+    expect(request.postDataJSON()).toEqual({ token: 'setup', password: 'test-password' });
+    expect.soft(await page.locator('html').getAttribute('data-credentials')).toBe('omit');
+    const visible = await page.evaluate(() =>
+      JSON.stringify([document.body.innerHTML, localStorage, sessionStorage, location.href, document.cookie]),
+    );
+    for (const value of [secret, tenant, event]) expect(visible).not.toContain(value);
+    await expect.soft(page.getByRole('link', { name: 'Masuk CMS' })).toHaveAttribute(
+      'href',
+      'https://cms.example.com/login',
+      { timeout: 1000 },
+    );
+    await expect.soft(page.getByRole('status')).toContainText('Couple CMS', { timeout: 1000 });
+    expect(leaks).toEqual([]);
   }
 });
 
