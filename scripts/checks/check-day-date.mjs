@@ -8,15 +8,20 @@ const months =
   'januari februari maret april mei juni juli agustus september oktober november desember january february march april may june july august september october november december'.split(
     ' ',
   );
+const weekday = days.join('|').replace('jumat', "jum['’]?at");
+const month = months.join('|');
 const pattern = new RegExp(
-  String.raw`\b(${days.join('|')}),\s+(\d{1,2})\s+(${months.join('|')})\s+(\d{4})\b`,
+  String.raw`\b(${weekday}),?\s+(?:(\d{1,2})\s+(${month})|(${month})\s+(\d{1,2}),?)\s+(\d{4})\b`,
   'gi',
 );
 export function mismatches(source) {
   return [...source.matchAll(pattern)]
-    .filter(([, day, d, m, y]) => {
-      const date = new Date(Date.UTC(+y, months.indexOf(m.toLowerCase()) % 12, +d));
-      return date.getUTCDate() !== +d || date.getUTCDay() !== days.indexOf(day.toLowerCase()) % 7;
+    .filter(([, day, d, m, firstMonth, secondDay, y]) => {
+      const number = Number(d ?? secondDay);
+      const monthIndex = months.indexOf((m ?? firstMonth).toLowerCase()) % 12;
+      const date = new Date(Date.UTC(+y, monthIndex, number));
+      const expected = days.indexOf(day.toLowerCase().replace(/['’]/, '')) % 7;
+      return date.getUTCDate() !== number || date.getUTCDay() !== expected;
     })
     .map((match) => match[0]);
 }

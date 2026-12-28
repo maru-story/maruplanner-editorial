@@ -23,8 +23,8 @@ export type Order = Pick<Checkout, 'tier' | 'buyer_email' | 'couple_name' | 'des
   set_password_token?: string;
 };
 export type Pending = Order &
-  Receipt & { status: 'pending'; simulator_url: string; expires_at: string };
-export type Access = { access_token: string; tenant_id: string; event_id: string };
+  Receipt & { status: 'pending'; payment_url: string; expires_at: string };
+type Access = { access_token: string; tenant_id: string; event_id: string; redirect_path?: string };
 export class ApiError extends Error {
   constructor(
     public status: number,
@@ -43,6 +43,7 @@ async function request<T>(
   const init: RequestInit = {
     method: body ? 'POST' : 'GET',
     cache: 'no-store',
+    ...(path === '/v1/auth/set-password' && { credentials: 'include', redirect: 'error' }),
     headers: body ? { 'Content-Type': 'application/json', ...headers } : headers,
     body: JSON.stringify(body),
   };
@@ -77,6 +78,60 @@ export async function orderStatus({ order_id, order_receipt_token }: Receipt, qu
   }
   return order;
 }
-export function setPassword(token: string, password: string) {
-  return request<Access>('/v1/auth/set-password', { token, password });
+
+function destination(raw: string) {
+  if (
+    typeof raw !== 'string' ||
+    !raw ||
+    raw.trim() !== raw ||
+    raw.startsWith('//') ||
+    /[\\\s]/.test(raw)
+  )
+    return;
+  if (!raw.startsWith('/') && !/^https:\/\//i.test(raw) && !raw.startsWith(location.origin + '/'))
+    return;
+  try {
+    const url = new URL(raw, location.origin);
+    if (!url.username && !url.password && !url.hash && ['http:', 'https:'].includes(url.protocol))
+      return url;
+  } catch {
+    return;
+  }
+}
+
+export function paymentDestination(order: Pending) {
+  const url = destination(order.payment_url);
+  if (!url || order.status !== 'pending') throw new Error('Invalid payment URL');
+  if (['https://checkout.doku.com', 'https://checkout-sandbox.doku.com'].includes(url.origin))
+    return url.href;
+  if (url.origin === location.origin && url.pathname === '/checkout/simulator') {
+    assertDevMockAllowed();
+    if (
+      url.searchParams.size === 2 &&
+      url.searchParams.get('order_id') === order.order_id &&
+      url.searchParams.get('token') === order.order_receipt_token
+    )
+      return url.href;
+  }
+  throw new Error('Untrusted payment URL');
+}
+
+function cmsDestination(path?: string) {
+  const configured = destination(process.env.NEXT_PUBLIC_CMS_URL || '');
+  const trusted =
+    configured && (configured.protocol === 'https:' || configured.origin === location.origin)
+      ? configured
+      : undefined;
+  const target = destination(path || '');
+  if (target && target.origin === location.origin && !target.search) return target.href;
+  return trusted?.href;
+}
+
+export async function setPassword(token: string, password: string) {
+  const access = await request<Access>('/v1/auth/set-password', { token, password });
+  if (!access.access_token?.trim()) throw new Error('Missing access token');
+  // Cross-document authentication relies on the API's HttpOnly cookie. Never forward the bearer.
+  const cms = cmsDestination(access.redirect_path);
+  if (cms && decodeURIComponent(cms).includes(access.access_token)) return { cms: undefined };
+  return { cms };
 }

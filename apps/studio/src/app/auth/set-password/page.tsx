@@ -3,8 +3,7 @@ import { useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { useCopy, Field } from '../../studio';
-import { marketConfig } from '../../../lib/market-config';
-import { ApiError, setPassword, type Access } from '../../../lib/studio-api';
+import { ApiError, setPassword } from '../../../lib/studio-api';
 export default function Password() {
   const { t } = useCopy();
   const params = useSearchParams();
@@ -13,8 +12,9 @@ export default function Password() {
   const [confirm, repeat] = useState('');
   const [submitted, submit] = useState(false);
   const [state, set] = useState<'idle' | 'busy' | 'gone' | 'error'>('idle');
-  const [access, grant] = useState<Access>();
-  const cms = process.env.NEXT_PUBLIC_CMS_URL;
+  const [access, grant] = useState<{ cms?: string }>();
+  const [details, showDetails] = useState(false);
+  const slug = params.get('slug');
   if (state === 'gone' || !token)
     return (
       <>
@@ -30,13 +30,23 @@ export default function Password() {
       <>
         <h1>{t.done}</h1>
         <div className="summary">
-          {!cms && marketConfig.gateway === 'dev_mock' && <strong>{t.handoff}</strong>}
-          <p>tenant_id {access.tenant_id}</p>
-          <p>event_id {access.event_id}</p>
-          {cms && (
-            <a className="cta" href={cms}>
+          <strong>{t.home}</strong>
+          {slug && (
+            <p>
+              {t.slug} · maruplanner.my.id/{slug}
+            </p>
+          )}
+          {access.cms ? (
+            <a className="cta" href={access.cms} referrerPolicy="no-referrer">
               {t.open}
             </a>
+          ) : (
+            <>
+              <button className="cta" aria-expanded={details} onClick={() => showDetails(!details)}>
+                {t.handoff}
+              </button>
+              {details && <p role="status">{t.cmsHelp}</p>}
+            </>
           )}
         </div>
       </>
@@ -54,6 +64,8 @@ export default function Password() {
           set('busy');
           try {
             grant(await setPassword(token, password));
+            change('');
+            repeat('');
           } catch (error) {
             set(error instanceof ApiError && error.status === 410 ? 'gone' : 'error');
           }

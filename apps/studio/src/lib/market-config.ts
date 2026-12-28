@@ -2,10 +2,12 @@ const market = process.env.NEXT_PUBLIC_MARKET_CODE || 'ID';
 if (market !== 'ID') throw new Error('Only ID is supported');
 
 export function devMockAllowed() {
+  const app = process.env.NEXT_PUBLIC_APP_ENV;
+  const vercel = process.env.VERCEL_ENV;
+  if (app === 'production' || vercel === 'production') return false;
+  if (process.env.NODE_ENV === 'development' || process.env.NODE_ENV === 'test') return true;
   return (
-    process.env.NEXT_PUBLIC_APP_ENV !== 'production' &&
-    process.env.VERCEL_ENV !== 'production' &&
-    (process.env.NODE_ENV !== 'production' || process.env.NEXT_PUBLIC_ALLOW_DEV_MOCK === 'true')
+    process.env.NEXT_PUBLIC_ALLOW_DEV_MOCK === 'true' && (app === 'preview' || vercel === 'preview')
   );
 }
 export const marketConfig = {

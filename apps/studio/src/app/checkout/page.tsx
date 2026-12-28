@@ -1,13 +1,11 @@
 'use client';
 import { useState, useRef } from 'react';
-import { useRouter } from 'next/navigation';
 import { Benefits, Field, useCopy } from '../studio';
 import { tiers, rupiah, marketConfig, type Tier } from '../../lib/market-config';
-import { checkout } from '../../lib/studio-api';
+import { checkout, paymentDestination } from '../../lib/studio-api';
 
 export default function CheckoutPage() {
   const { locale, t } = useCopy();
-  const router = useRouter();
   const [tier, select] = useState<Tier>('editorial');
   const [email, setEmail] = useState('');
   const [couple, setCouple] = useState('');
@@ -32,21 +30,14 @@ export default function CheckoutPage() {
         desired_slug: slug,
         market_code: marketConfig.market_code,
         locale,
+        quiz_session_id:
+          new URLSearchParams(window.location.search).get('quiz_session_id') || undefined,
       };
       const payload = JSON.stringify(body);
       if (attempt.current.payload !== payload)
         attempt.current = { payload, key: crypto.randomUUID() };
       const order = await checkout(body, attempt.current.key);
-      const params = new URLSearchParams({
-        order_id: order.order_id,
-        token: order.order_receipt_token,
-      });
-      router.push(
-        '/checkout/' +
-          (marketConfig.gateway === 'dev_mock' ? 'simulator' : 'success') +
-          '?' +
-          params,
-      );
+      window.location.assign(paymentDestination(order));
     } catch {
       fail(true);
       setBusy(false);

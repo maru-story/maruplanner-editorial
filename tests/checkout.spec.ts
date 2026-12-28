@@ -33,11 +33,14 @@ test('ERR-002 rejects a fixed dock covering the footer', async ({ page }) => {
 });
 function visualIssues() {
   const issues: string[] = [];
-  function luminance(color: string) {
+  function composite(color: string, background: number[]) {
+    const channels = color.match(/[\d.]+/g)!.map(Number);
+    const alpha = channels[3] ?? 1;
+    return background.map((value, index) => channels[index] * alpha + value * (1 - alpha));
+  }
+  function luminance(color: number[]) {
     const [r, g, b] = color
-      .match(/[\d.]+/g)!
-      .slice(0, 3)
-      .map((v) => Number(v) / 255)
+      .map((v) => v / 255)
       .map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
     return r * 0.2126 + g * 0.7152 + b * 0.0722;
   }
@@ -61,18 +64,15 @@ function visualIssues() {
       !el.matches('input')
     )
       continue;
-    let bg = 'rgb(255,255,255)';
+    const backgrounds: string[] = [];
     for (let node: Element | null = el; node; node = node.parentElement) {
-      const color = getComputedStyle(node).backgroundColor;
-      if (color !== 'rgba(0, 0, 0, 0)') {
-        bg = color;
-        break;
-      }
+      backgrounds.push(getComputedStyle(node).backgroundColor);
     }
+    const bg = backgrounds.reduceRight((under, color) => composite(color, under), [255, 255, 255]);
     const colors = [css.color];
     if (el.matches('input[placeholder]')) colors.push(getComputedStyle(el, '::placeholder').color);
     for (const color of colors) {
-      const a = luminance(color),
+      const a = luminance(composite(color, bg)),
         b = luminance(bg);
       if ((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05) < 4.5)
         issues.push([el.tagName, color, bg, el.textContent?.slice(0, 30)].join(' '));
@@ -149,9 +149,177 @@ for (const [size, width, height] of [
       await expect(
         page.getByRole('heading', { name: replay ? '410' : 'Password tersimpan' }),
       ).toBeVisible();
+      if (!replay) {
+        await expect(page.getByText(/maruplanner.my.id\/ayu-bima/)).toBeVisible();
+        await expect(page.locator('body')).not.toContainText('tenant_id');
+        await click('Cara masuk CMS');
+        await expect(page.getByRole('status')).toContainText('Tautan CMS belum tersedia');
+        await audit(page, 'account-' + size);
+      }
     }
     await page.goto('http://127.0.0.1:3002/tokens-preview');
     await audit(page);
     expect(errors).toEqual([]);
+  });
+}
+
+test('ERR-002 composites translucent text and nested backgrounds', async ({ page }) => {
+  await page.setContent(
+    '<body style="background:white"><p style="color:rgba(0,0,0,0.1)">faint</p><section style="background:black"><p style="background:rgba(255,255,255,.1);color:black">dark</p><p style="color:white">clear</p></section>',
+  );
+  const issues = await page.evaluate(visualIssues);
+  expect(issues.map((s) => s.split(' ').at(-1))).toEqual(['faint', 'dark']);
+});
+
+test('production blocks simulation with opt-in alone', async ({ page }) => {
+  await page.goto('/checkout/simulator');
+  await expect(page.getByText('Simulasi pembayaran tidak tersedia di sini.')).toBeVisible({
+    timeout: 3000,
+  });
+});
+
+const quiz = '99999999-9999-4999-8999-999999999999';
+async function submitCheckout(page: Page) {
+  await page.goto('/checkout?quiz_session_id=' + quiz);
+  await page.locator('[name=buyer_email]').fill('test@example.com');
+  await page.locator('[name=couple_name]').fill('Ayu & Bima');
+  await page.locator('[name=desired_slug]').fill('ayu-bima');
+  await page.getByRole('button', { name: 'Bayar Rp229.000' }).click();
+}
+test('production forwards quiz ID and navigates to the returned DOKU payment URL', async ({
+  page,
+}) => {
+  const payment_url = 'https://checkout.doku.com/pay/test-invoice';
+  let body;
+  await page.route('**/v1/studio/checkout', (route) => {
+    body = route.request().postDataJSON();
+    return route.fulfill({
+      json: { status: 'pending', payment_url, order_id: 'order', order_receipt_token: 'receipt' },
+    });
+  });
+  await page.route(payment_url, (route) => route.fulfill({ body: 'DOKU test' }));
+  await submitCheckout(page);
+  await page.waitForURL((url) => url.pathname !== '/checkout');
+  expect.soft(body).toMatchObject({ quiz_session_id: quiz });
+  expect(page.url()).toBe(payment_url);
+});
+test('production rejects unsafe payment destinations', async ({ page }) => {
+  for (const payment_url of [
+    'javascript:void(0)',
+    '//checkout.doku.com/pay',
+    'http://checkout.doku.com/pay',
+    'https://buyer@checkout.doku.com/pay',
+    'https://checkout.doku.com.evil.invalid/pay',
+    '/checkout/simulator?order_id=x&token=y',
+    '/checkout/success',
+  ]) {
+    await page.route('**/v1/studio/checkout', (route) =>
+      route.fulfill({ json: { status: 'pending', payment_url } }),
+    );
+    await submitCheckout(page);
+    await expect(page.locator('form').getByRole('alert')).toHaveText(
+      'Permintaan gagal. Periksa koneksi lalu coba lagi.',
+      { timeout: 3000 },
+    );
+    await expect(page).toHaveURL(/checkout\?quiz_session_id=/);
+  }
+});
+async function passwordForm(page: Page) {
+  await page.goto('/auth/set-password?token=setup&slug=ayu-bima');
+  for (const field of ['password', 'confirm'])
+    await page.locator('[name=' + field + ']').fill('test-password');
+  await page.getByRole('button', { name: 'Simpan password' }).click();
+  await expect(page.getByRole('heading', { name: 'Password tersimpan' })).toBeVisible({
+    timeout: 3000,
+  });
+}
+test('production session handoff honors credentials and rejects untrusted redirects', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const original = window.fetch;
+    window.fetch = (input, init) => {
+      if (String(input).endsWith('/v1/auth/set-password'))
+        document.documentElement.dataset.credentials = init?.credentials;
+      return original(input, init);
+    };
+  });
+  const secret = 'private-test-bearer';
+  let redirect_path = '/cms';
+  await page.route('http://127.0.0.1:3002/v1/auth/set-password', (route) =>
+    route.fulfill({
+      headers: {
+        'Access-Control-Allow-Origin': 'http://127.0.0.1:3001',
+        'Access-Control-Allow-Credentials': 'true',
+        'Set-Cookie': 'session=mock-session; HttpOnly; Path=/; SameSite=Lax',
+      },
+      json: {
+        access_token: secret,
+        tenant_id: 'private-tenant',
+        event_id: 'private-event',
+        redirect_path,
+      },
+    }),
+  );
+  await passwordForm(page);
+  await expect(page.locator('html')).toHaveAttribute('data-credentials', 'include', {
+    timeout: 2000,
+  });
+  await expect(page.locator('body')).not.toContainText('private-');
+  expect(
+    await page.evaluate(() =>
+      JSON.stringify([localStorage, sessionStorage, location.href, document.cookie]),
+    ),
+  ).not.toContain(secret);
+  await page.route('**/cms', (route) =>
+    route.fulfill({
+      body: route.request().headers().cookie?.includes('session=mock-session')
+        ? 'session ready'
+        : 'missing',
+    }),
+  );
+  await page.getByRole('link', { name: 'Masuk CMS' }).click();
+  await expect(page.getByText('session ready')).toBeVisible();
+  for (redirect_path of [
+    'https://cms.example.com/other',
+    '//evil.invalid',
+    'javascript:void(0)',
+    'https://user@cms.example.com/start',
+    'https://cms.example.com/start?next=evil',
+  ]) {
+    await passwordForm(page);
+    await expect(page.getByRole('link', { name: 'Masuk CMS' })).toHaveAttribute(
+      'href',
+      'https://cms.example.com/start',
+    );
+  }
+});
+
+for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+  test('Studio GSAP ' + reducedMotion, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion });
+    await page.addInitScript(() => {
+      new MutationObserver((records) => {
+        for (const record of records) {
+          const section = record.target;
+          if (!(section instanceof HTMLElement) || !section.matches('main section')) continue;
+          if (section.style.transform || section.style.opacity)
+            document.documentElement.dataset.motion = 'yes';
+          if (section.style.transform && Number(section.style.opacity) < 1)
+            document.documentElement.dataset.entrance = 'yes';
+        }
+      }).observe(document, { subtree: true, attributes: true, attributeFilter: ['style'] });
+    });
+    await page.goto('/checkout');
+    const section = page.locator('main section');
+    if (reducedMotion === 'no-preference') {
+      await expect(page.locator('html')).toHaveAttribute('data-entrance', 'yes');
+    } else {
+      await page.getByRole('button', { name: 'English' }).click();
+      await expect(page.getByText('Pay Rp229.000')).toBeVisible();
+      await expect(page.locator('html')).not.toHaveAttribute('data-motion', 'yes');
+    }
+    await expect(section).toHaveCSS('opacity', '1');
+    await expect(section).toHaveCSS('transform', 'none');
   });
 }

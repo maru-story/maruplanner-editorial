@@ -33,7 +33,7 @@ function create(body: Checkout, key: string): RecordEntry {
       ...order,
       status: 'pending',
       order_receipt_token,
-      simulator_url:
+      payment_url:
         '/checkout/simulator?order_id=' + order.order_id + '&token=' + order_receipt_token,
       expires_at: new Date(Date.now() + 1800000).toISOString(),
     },
