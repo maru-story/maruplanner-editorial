@@ -434,8 +434,14 @@ for (const [width, height] of [
       await audit(page);
       await page.emulateMedia({ reducedMotion: 'no-preference' });
       await expect(page.locator('.diptych img').first()).toHaveCSS('transform', /matrix/);
-      await expect(page.locator('.curtain')).toBeHidden();
+      // CSS hides the curtain before GSAP's first frame. Only the exit sets inline display to none.
+      const curtain = page.locator('.curtain');
+      await expect.poll(() => curtain.evaluate((el) => el.style.display)).toBe('none');
+      await expect(curtain).toBeHidden();
       await audit(page);
+      for (const selector of ['a[href*="google.com/maps"]', 'a[download]', 'aside a']) {
+        await page.locator(selector).click({ trial: true });
+      }
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await expect(page.locator('.diptych img').first()).toHaveCSS('transform', 'none');
     }
