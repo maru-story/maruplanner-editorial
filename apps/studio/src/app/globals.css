@@ -1,27 +1,198 @@
-@import "tailwindcss";
-
-:root {
-  --studio-surface: #faf7f2;
-  --studio-stone: #ece6dc;
-  --studio-ink: #1c1917;
-  --studio-muted: #57534e;
-  --studio-accent: #8c5a3c;
-  --font-editorial-serif: "Cormorant Garamond", "Iowan Old Style", Georgia, serif;
-  --font-editorial-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-editorial-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+* {
+  box-sizing: border-box;
 }
-
 body {
-  background-color: var(--studio-surface);
-  color: var(--studio-ink);
-  font-family: var(--font-editorial-sans);
-  -webkit-font-smoothing: antialiased;
+  margin: auto;
+  width: min(90%, 1220px);
+  font: 400 1rem/1.55 var(--mp-font-body);
+  color: var(--mp-text-primary);
+  background: var(--mp-background);
+  overflow-wrap: anywhere;
 }
-
-.font-display {
-  font-family: var(--font-editorial-serif);
+header,
+header a,
+button,
+a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  min-width: 44px;
+  color: inherit;
 }
-
-.font-mono-label {
-  font-family: var(--font-editorial-mono);
+header {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 0;
+}
+header a {
+  font: 600 2rem var(--mp-font-heading);
+  letter-spacing: -0.045em;
+  text-decoration: none;
+}
+button {
+  font: inherit;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  padding: 0 8px;
+}
+header button,
+a {
+  text-underline-offset: 4px;
+  text-decoration: underline;
+}
+button:active,
+a:active {
+  opacity: 0.8;
+}
+:focus-visible {
+  outline: 3px solid var(--mp-accent);
+  outline-offset: 3px;
+}
+aside {
+  position: relative;
+  min-height: clamp(145px, 43vw, 270px);
+}
+img {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 46%;
+}
+section {
+  min-width: 0;
+  align-self: center;
+  padding: 26px 0;
+}
+h1,
+h2,
+strong {
+  font: 500 clamp(2.5rem, 6vw, 3.6rem)/1 var(--mp-font-heading);
+  letter-spacing: -0.035em;
+  margin: 0 0 24px;
+  text-wrap: balance;
+}
+h2 {
+  font-size: 2.25rem;
+  margin: 32px 0 0;
+}
+strong {
+  font-size: 1.75rem;
+  font-weight: 600;
+  margin: 0;
+}
+.plans {
+  display: grid;
+  gap: 5px;
+  margin-bottom: 24px;
+}
+.plans button,
+.summary {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  padding: 12px 14px;
+  text-align: left;
+  border: 1px solid var(--mp-border-hairline);
+  gap: 5px 8px;
+  font-weight: 600;
+}
+.plans button:hover,
+.plans button[aria-pressed='true'] {
+  border-color: var(--mp-primary);
+}
+.plans button[aria-pressed='true'] {
+  background: var(--mp-surface);
+  box-shadow: inset 4px 0 var(--mp-primary);
+}
+.benefits,
+output,
+footer,
+small {
+  font-size: 0.875rem;
+  font-weight: 400;
+  color: var(--mp-text-muted);
+  grid-column: 1/-1;
+}
+.summary {
+  display: block;
+  padding: 24px 0;
+  border-inline: none;
+  margin: 28px 0;
+}
+.summary strong,
+.summary span {
+  display: block;
+  margin-bottom: 8px;
+}
+label {
+  display: block;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  margin-top: 14px;
+}
+input {
+  display: block;
+  width: 100%;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--mp-text-muted);
+  padding: 6px 0;
+  min-height: 44px;
+  font: 400 1rem var(--mp-font-body);
+  color: inherit;
+}
+input::placeholder {
+  color: var(--mp-text-muted);
+  opacity: 1;
+}
+output {
+  display: block;
+  margin-top: 6px;
+}
+[role='alert'] {
+  color: #922538;
+}
+.cta {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  background: var(--mp-primary);
+  color: var(--mp-background);
+  font-weight: 600;
+  text-decoration: none;
+  min-height: 54px;
+  margin-top: 20px;
+  padding: 12px;
+  text-align: center;
+}
+.cta:hover {
+  background: var(--mp-accent);
+}
+footer {
+  padding: 8px 0 20px;
+}
+footer a {
+  margin: 0 4px;
+}
+@media (min-width: 38rem) {
+  section {
+    max-width: 36rem;
+    margin: auto;
+    width: 100%;
+  }
+  header {
+    padding: 18px 0;
+  }
+}
+@media (min-width: 60rem) {
+  main {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6vw;
+    min-height: 75svh;
+  }
+  section {
+    padding: 12px 0;
+  }
 }

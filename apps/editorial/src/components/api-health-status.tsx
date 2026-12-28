@@ -122,7 +122,7 @@ function getStatusPresentation(state: ConnectionState): { label: string; dotClas
       };
     case 'offline':
       return {
-        label: 'API Offline — graceful local fallback active',
+        label: 'API Offline, graceful local fallback active',
         dotClass: 'bg-[#78716c]',
       };
   }

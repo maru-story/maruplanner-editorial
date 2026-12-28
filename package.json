@@ -13,10 +13,12 @@
     "build": "turbo run build",
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
-    "test": "turbo run test"
+    "test": "turbo run test",
+    "verify-editorial": "node scripts/verify-editorial.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.4",
+    "@playwright/test": "^1.66.1",
     "eslint": "^9.39.4",
     "turbo": "^2.5.4",
     "typescript": "^5.9.3",
