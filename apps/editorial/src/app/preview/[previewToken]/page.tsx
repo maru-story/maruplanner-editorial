@@ -1,3 +1,4 @@
+import { Magazine } from '@/components/magazine';
 import Link from 'next/link';
 import { ApiHealthStatus } from '@/components/api-health-status';
 import { getDefaultDesignTokens } from '@/lib/design-tokens';
@@ -10,6 +11,8 @@ interface PreviewPageProps {
 
 export default async function GuardedPreviewStubPage({ params }: PreviewPageProps) {
   const { previewToken } = await params;
+  if (previewToken === 'nadia-aris' || previewToken === 'ayu-bima')
+    return <Magazine slug={previewToken} preview watermark_enabled={previewToken === 'ayu-bima'} />;
   const tokens = getDefaultDesignTokens();
 
   return (

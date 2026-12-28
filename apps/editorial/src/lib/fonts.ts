@@ -11,7 +11,7 @@ import {
 
 const cormorantGaramond = Cormorant_Garamond({
   subsets: ['latin'],
-  weight: ['400', '500', '600'],
+  style: ['normal', 'italic'],
   display: 'swap',
   variable: '--font-cormorant-garamond',
 });
