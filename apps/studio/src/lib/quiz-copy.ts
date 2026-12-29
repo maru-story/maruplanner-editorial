@@ -1,0 +1,30 @@
+export const quizCopy={
+ id:{
+ step:'Langkah',of:'dari',date:'Minggu, 14 Februari 2027',
+ titles:['Gaya undangan','Foto kalian','Ritme undangan','Jenis perayaan','Sentuhan pribadi'],
+ intro:['Foto kalian mengisi sampul majalah. Nama kalian jadi judulnya.','Warna foto ini akan menjadi palet undangan. Foto diperkecil sebelum diunggah.','Pilih ritme untuk melihat cara nama kalian muncul di sampul.','Pilih yang paling sesuai dengan susunan acara kalian.','Tambahkan satu kalimat atau judul lagu sebagai inspirasi. Keduanya boleh kosong.'],
+ next:['Pilih foto','Pilih ritme','Pilih jenis acara','Lanjut','Buat Pratinjau Editorial'],
+ back:'Kembali',chosen:'Terpilih',soon:'Segera hadir',
+ styles:['Foto tersusun seperti pameran di galeri.','Adegan berganti seperti cuplikan film.','Sampul piringan hitam dan daftar lagu mengilhami susunan halamannya.'],
+ upload:'Pilih atau seret satu foto',change:'Ganti foto',sample:'Coba Pakai Foto Sampel',palette:'Palet dari foto',empty:'Foto contoh di sampul belum dipilih.',
+ pace:['Nama muncul pelan, lalu diam.','Nama menyusul satu sama lain.','Nama masuk cepat dengan gerak tegas.'],
+ event:['Akad dan jamuan bersama orang terdekat.','Akad dan resepsi dengan banyak tamu.','Prosesi adat menjadi bagian dari perayaan.'],
+ tagline:'Kalimat pembuka (opsional)',song:'Judul lagu kalian (opsional)',hint:'Judul atau nama penyanyi',
+ quota:'Kalian bisa membuat hingga 3 pratinjau berbeda.',left:'Sisa pratinjau baru',view:'Buka pratinjau terakhir',busy:'Memproses…',
+ error:'Belum berhasil. Silakan coba lagi.',invalid:'Foto tidak dapat dibaca. Pilih JPG, PNG atau WebP lain.',expired:'Sesi berakhir. Pilih kembali foto untuk memulai sesi baru.',limit:'Batas tercapai. Coba lagi nanti.',converted:'Sesi sudah digunakan. Pilih foto untuk memulai lagi.',unavailable:'Layanan belum tersedia.',large:'Foto masih lebih dari 2 MB. Pilih foto lebih kecil.',
+ },
+ en:{
+ step:'Step',of:'of',date:'Sunday, February 14, 2027',
+ titles:['Invitation style','Your photo','Invitation rhythm','Celebration format','Personal touches'],
+ intro:['Your photo fills the magazine cover. Your names become the headline.','Your photo sets the invitation palette. We resize it before upload.','Choose a rhythm to see your names appear on the cover.','Choose the closest match for your celebration.','Add a line or a song title for inspiration. Both are optional.'],
+ next:['Choose photo','Choose rhythm','Choose format','Continue','Create editorial preview'],
+ back:'Back',chosen:'Selected',soon:'Coming soon',
+ styles:['Photos arranged like a gallery show.','Scenes unfold like a film trailer.','A record sleeve and track list inspire this layout.'],
+ upload:'Choose or drop one photo',change:'Replace photo',sample:'Try a sample photo',palette:'Photo palette',empty:'The cover sample is not selected yet.',
+ pace:['Names appear slowly and settle.','Names follow each other.','Names arrive in quick, decisive movements.'],
+ event:['Ceremony and dinner with loved ones.','A large ceremony and reception.','Celebrate with traditional rituals.'],
+ tagline:'Opening line (optional)',song:'Your song (optional)',hint:'Title or artist',
+ quota:'Create up to 3 different previews.',left:'New previews left',view:'Open last preview',busy:'Processing…',
+ error:'Something went wrong. Try again.',invalid:'Cannot read this photo. Choose another JPG, PNG or WebP.',expired:'Session expired. Choose your photo again to restart.',limit:'Limit reached. Try again later.',converted:'Session already used. Choose a photo to restart.',unavailable:'Service unavailable.',large:'Photo still exceeds 2 MB. Choose a smaller photo.',
+ }
+}
