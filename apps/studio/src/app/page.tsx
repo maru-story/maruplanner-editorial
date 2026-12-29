@@ -19,6 +19,9 @@ import {
   type Sample,
   type Answers,
 } from '../lib/quiz';
+import { primaryLabelColor } from '@maruplanner/design-tokens';
+import { editorialPreview, readPreview, savePreview, webpUrl } from '../lib/resume';
+import { marketConfig } from '../lib/market-config';
 import './quiz.css';
 
 const display = Instrument_Serif({
@@ -36,6 +39,38 @@ const demos = {
   bold_kinetic: { duration: 0.42, y: 28, ease: 'expo.out', stagger: 0.05 },
 };
 const sampleUrl = (s: Sample) => '/quiz/' + s[0] + '.webp';
+
+function Highlight({ photo }: { photo: Photo }) {
+  const root = useRef<HTMLElement>(null);
+  const { locale } = useCopy();
+  const [phase, setPhase] = useState(0);
+  useGSAP(
+    () => {
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        setPhase(1);
+        return;
+      }
+      gsap.from('i', { scaleX: 0, stagger: 0.12, duration: 0.36, delay: 0.25 });
+      gsap.delayedCall(1.05, () => setPhase(1));
+    },
+    { scope: root },
+  );
+  return (
+    <main ref={root} className={'highlight ' + display.variable + ' ' + body.variable}>
+      <Image fill unoptimized src={photo.url} alt="" />
+      Editorial Magazine
+      <h1>
+        Nadia <em>&amp; Aris</em>
+      </h1>
+      <div aria-hidden="true">
+        {photo.colors.map((background, i) => (
+          <i key={i} style={{ background }} />
+        ))}
+      </div>
+      <span role="status">{quizCopy[locale].loading[phase]}</span>
+    </main>
+  );
+}
 
 export default function Quiz() {
   const { locale, t } = useCopy();
@@ -58,12 +93,26 @@ export default function Quiz() {
   const file = useRef<HTMLInputElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => () => current.current?.abort(), []);
-  useEffect(
-    () => () => {
-      if (photo && !photo.sample) URL.revokeObjectURL(photo.url);
-    },
-    [photo],
-  );
+  const generating = useRef(false);
+  const navigating = useRef(false);
+  useEffect(() => {
+    function returned(event: PageTransitionEvent) {
+      if (!event.persisted) return;
+      generating.current = navigating.current = false;
+      setBusy(false);
+    }
+    window.addEventListener('pageshow', returned);
+    return () => window.removeEventListener('pageshow', returned);
+  }, []);
+  useEffect(() => {
+    const snapshot = readPreview();
+    if (!snapshot) return;
+    draft.current = snapshot.id;
+    setAnswers(snapshot.answers);
+    setPhoto(snapshot.photo);
+    setLast({ id: snapshot.id, left: snapshot.left });
+    setStep(4);
+  }, []);
   useEffect(() => {
     heading.current?.focus({ preventScroll: true });
     window.scrollTo(0, 0);
@@ -93,6 +142,13 @@ export default function Quiz() {
     } catch (e) {
       if (signal.aborted) return;
       const status = e instanceof QuizError ? e.status : 0;
+      if (step === 4) {
+        if (status === 429) {
+          setLast({ id: draft.current, left: 0 });
+          setError(q.exhausted);
+        } else setError(q.error);
+        return;
+      }
       if ([404, 409, 410].includes(status)) {
         draft.current = '';
         seen.current.clear();
@@ -116,7 +172,7 @@ export default function Quiz() {
                     : q.error,
       );
     } finally {
-      if (!signal.aborted) setBusy(false);
+      if (!signal.aborted && !navigating.current) setBusy(false);
     }
   }
   function choose(input: File | Sample) {
@@ -134,21 +190,18 @@ export default function Quiz() {
       const id = draft.current || (await createDraft(locale, signal));
       signal.throwIfAborted();
       draft.current = id;
-      const url = image instanceof Blob ? URL.createObjectURL(image) : sampleUrl(image);
-      try {
-        const result = await extract(id, image, url, signal);
-        signal.throwIfAborted();
-        setPhoto(result);
-      } catch (e) {
-        if (image instanceof Blob) URL.revokeObjectURL(url);
-        throw e;
-      }
+      const url = image instanceof Blob ? await webpUrl(image) : sampleUrl(image);
+      const result = await extract(id, image, url, signal);
+      signal.throwIfAborted();
+      setPhoto(result);
     });
   }
   function advance() {
     if (step < 4) return go(step + 1);
-    if (!photo) return;
+    if (!photo || generating.current) return;
+    generating.current = true;
     void run(async (signal) => {
+      if (!marketConfig.localFallback && !preview) throw new QuizError(503);
       const id = draft.current;
       const left = await handoff(
         id,
@@ -158,11 +211,20 @@ export default function Quiz() {
       );
       signal.throwIfAborted();
       setLast({ id, left });
+      if (!marketConfig.localFallback && preview) {
+        savePreview({ id, left, answers, photo });
+        window.location.assign(preview + '?session=' + encodeURIComponent(id));
+        navigating.current = true;
+      }
+    }).finally(() => {
+      if (!navigating.current) generating.current = false;
     });
   }
   const cover = photo ? photo.sample : samples[0];
   const rhythm = step === 2;
-  const preview = process.env.NEXT_PUBLIC_EDITORIAL_URL;
+  const preview = editorialPreview();
+  if (step === 4 && busy && photo) return <Highlight photo={photo} />;
+  const primary = photo?.colors[1];
   return (
     <>
       <div className={'quiz ' + display.variable + ' ' + body.variable}>
@@ -353,7 +415,7 @@ export default function Quiz() {
                       <a href={preview + '?session=' + encodeURIComponent(last.id)}>{q.view}</a>
                     )}
                     <a href={'/checkout?quiz_session_id=' + encodeURIComponent(last.id)}>
-                      {t.choose}
+                      {q.plans}
                     </a>
                   </div>
                 )}
@@ -366,8 +428,16 @@ export default function Quiz() {
                   {q.back}
                 </button>
               )}
-              <button disabled={busy || (step === 1 && !photo)} onClick={advance}>
-                {busy ? q.busy : q.next[step]}
+              <button
+                style={
+                  primary && !busy
+                    ? { background: primary, color: primaryLabelColor(primary) }
+                    : undefined
+                }
+                disabled={busy || (step === 1 && !photo)}
+                onClick={advance}
+              >
+                {busy ? q.busy : step === 4 && error ? q.retry : q.next[step]}
                 <svg
                   aria-hidden="true"
                   width="23"

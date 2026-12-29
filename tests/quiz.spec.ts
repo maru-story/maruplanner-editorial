@@ -15,7 +15,7 @@ async function inspect(page: Page, name?: string) {
         failures.push('dock ' + el.tagName);
     }
     const controls = [
-      ...document.querySelectorAll('.quiz button, .quiz summary,.quiz label,.quiz a'),
+      ...document.querySelectorAll('.quiz button, .quiz summary,.quiz label,.quiz a,.live a'),
     ].map((el) => el.getBoundingClientRect());
     controls.forEach((a, i) => {
       if (a.width < 44 || a.height < 44 || a.left < 0 || a.right > innerWidth)
@@ -81,7 +81,7 @@ for (const width of [390, 1440]) {
     await inspect(page, 'quiz-5-' + width);
     for (let i = 0; i < 3; i++) await click('Kembali');
     await file.setInputFiles('apps/studio/public/quiz/IfjHaIoAoqE.webp');
-    await expect(page.locator('.cover img')).toHaveAttribute('src', /^blob:/);
+    await expect(page.locator('.cover img')).toHaveAttribute('src', /^data:image/);
     expect(await page.locator('.swatch').innerHTML()).not.toBe(first);
     await page.locator('.samples button').nth(1).click();
     await expect(page.locator('.cover img')).toHaveAttribute('src', /mLIurLmSRAY/);
@@ -104,141 +104,318 @@ for (const width of [390, 1440]) {
     expect(errors).toEqual([]);
   });
 }
-test('production quiz contract and last preview after 429', async ({ page }) => {
-  const id = 'quiz-24';
-  const base = 'https://api.maruplanner.test/v1/studio/quiz-sessions';
-  const key = 'drafts/' + id + '/photo.webp';
-  const seen = new Set<string>();
-  let uploaded = false;
-  let generateCalls = 0;
-  const expected = [
-    ['L29XFVmRAKc', 'Karsten Winegeart'],
-    ['mLIurLmSRAY', 'Jakob Owens'],
-    ['SiniLJkXhMc', 'Jakob Owens'],
-    ['IfjHaIoAoqE', 'Foto Pettine'],
-  ];
-  const extracted: string[] = [];
+import { samplePalettes } from '../packages/design-tokens/src/samples';
+import type { Locator } from '@playwright/test';
+const id = '84f1945a-8a14-4a87-87c7-cb71e4f5001b';
+const api = 'https://api.maruplanner.test/v1/studio/quiz-sessions';
+const studio = 'https://studio.maruplanner.test';
+const preview = 'https://editorial.maruplanner.test/preview?session=';
+const now = new Date().toISOString();
+const draft = {
+  id,
+  status: 'draft',
+  market_code: 'ID',
+  locale: 'id',
+  schema_version: '1.0.0',
+  expires_at: new Date(Date.now() + 86400000).toISOString(),
+  created_at: now,
+  updated_at: now,
+  converted_at: null,
+  design_tokens: null,
+  art_direction: 'editorial_magazine',
+  visual_pacing: null,
+  event_format: null,
+  tagline: null,
+  couple_song_hint: null,
+  draft_photo_key: null,
+};
+
+async function origins(page: Page) {
+  for (const [host, port] of [
+    [studio, 4311],
+    [preview.split('/preview')[0], 4312],
+  ] as const) {
+    await page.route(host + '/**', async (route) => {
+      const url = new URL(route.request().url());
+      await route.fulfill({
+        response: await route.fetch({
+          url: 'http://127.0.0.1:' + port + url.pathname + url.search,
+        }),
+      });
+    });
+  }
   await page.addInitScript(() => {
     const original = window.fetch;
     window.fetch = (url, options) => {
       if (String(url).includes('quiz-sessions') || String(url).startsWith('https://upload.test')) {
-        if (options?.credentials !== 'omit' || options.cache !== 'no-store')
+        if (
+          options?.credentials !== 'omit' ||
+          options.cache !== 'no-store' ||
+          options.redirect !== 'error'
+        )
           throw Error('unsafe request');
       }
       return original(url, options);
     };
   });
-  await page.route('https://upload.test/**', async (route) => {
-    const bytes = route.request().postDataBuffer()!;
-    expect(bytes.toString('ascii', 8, 12)).toBe('WEBP');
-    expect(bytes.length).toBeLessThanOrEqual(2097152);
-    uploaded = true;
-    await route.fulfill({ status: 200 });
-  });
-  await page.route(base + '**', async (route) => {
-    const request = route.request();
-    const data = request.postDataJSON();
-    const path = request.url().slice(base.length);
-    expect(request.method()).toBe('POST');
-    expect(request.headers().cookie).toBeUndefined();
-    if (!path) {
-      expect(data).toEqual({ art_direction: 'editorial_magazine', locale: 'id' });
+}
+async function contrast(label: Locator, i: number) {
+  const [fg, bg] = await label.evaluate((el) => [
+    getComputedStyle(el).color,
+    getComputedStyle(el).backgroundColor,
+  ]);
+  const rgb = (s: string) => s.match(/\d+/g)!.map(Number);
+  const lum = (s: string) =>
+    rgb(s).reduce((sum, n, k) => {
+      const v = n / 255;
+      return (
+        sum +
+        [0.2126, 0.7152, 0.0722][k]! * (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)
+      );
+    }, 0.05);
+  const ratio = Math.max(lum(fg!) / lum(bg!), lum(bg!) / lum(fg!));
+  expect(rgb(fg!)).toEqual(i % 2 ? [28, 25, 23] : [255, 255, 255]);
+  expect(rgb(bg!)).toEqual(
+    samplePalettes[i]!.palette.primary.slice(1)
+      .match(/../g)!
+      .map((s) => parseInt(s, 16)),
+  );
+  expect(ratio).toBeGreaterThanOrEqual(4.5);
+  console.log(samplePalettes[i]!.id, fg, bg, ratio.toFixed(3));
+}
+for (const width of [390, 1440]) {
+  test('production guarded preview ' + width, async ({ page }) => {
+    await origins(page);
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+    await page.emulateMedia({ reducedMotion: width === 390 ? 'reduce' : 'no-preference' });
+    let current = 0;
+    const seen = new Set<string>();
+    const failures = [404, 409, 410, 422, 0];
+    let release!: () => void;
+    const pending = new Promise<void>((r) => (release = r));
+    const key = 'drafts/' + id + '/photo.webp';
+    let uploaded = false;
+    await page.route('https://upload.test/**', async (route) => {
+      expect(route.request().method()).toBe('PUT');
+      const bytes = route.request().postDataBuffer()!;
+      expect(bytes.toString('ascii', 8, 12)).toBe('WEBP');
+      expect(bytes.length).toBeLessThanOrEqual(2097152);
+      uploaded = true;
+      await route.fulfill({ status: 200 });
+    });
+    await page.route(api + '**', async (route) => {
+      const req = route.request();
+      const path = req.url().slice(api.length);
+      expect(req.headers().cookie).toBeUndefined();
+      const design_tokens = {
+        ...tokens,
+        palette: samplePalettes[current]!.palette,
+        sections_order: [
+          'gallery',
+          'gift',
+          'messages',
+          'rsvp',
+          'closing',
+          'story',
+          'cover',
+          'akad_resepsi',
+          'bride_groom',
+        ],
+      };
+      if (req.method() === 'GET') {
+        expect(path).toBe('/' + id);
+        return route.fulfill({ json: { ...draft, status: 'generated', design_tokens } });
+      }
+      expect(req.method()).toBe('POST');
+      const data = req.postDataJSON();
+      if (!path) {
+        expect(data).toEqual({ art_direction: 'editorial_magazine', locale: 'id' });
+        return route.fulfill({ status: 201, json: draft });
+      }
+      if (path === '/' + id + '/photo-upload-url') {
+        expect(data).toEqual({ content_type: 'image/webp', byte_size: expect.any(Number) });
+        return route.fulfill({
+          json: {
+            upload_url: 'https://upload.test/photo',
+            draft_photo_key: key,
+            expires_in_sec: 300,
+          },
+        });
+      }
+      if (path === '/' + id + '/extract-palette') {
+        if (data.draft_photo_key) {
+          expect(uploaded).toBe(true);
+          expect(data).toEqual({ draft_photo_key: key });
+          return route.fulfill({ json: { palette: { ...tokens.palette, source: 'pca_photo' } } });
+        }
+        expect(data).toEqual({ sample_photo_id: samplePalettes[current]!.id });
+        return route.fulfill({ json: { palette: design_tokens.palette } });
+      }
+      expect(path).toBe('/' + id + '/generate');
+      expect(data).toEqual({
+        locale: 'id',
+        art_direction: 'editorial_magazine',
+        visual_pacing: 'warm_intimate',
+        event_format: 'intimate_modern',
+        palette_source: 'sample_photo',
+        sample_photo_id: samplePalettes[current]!.id,
+        tagline: expect.any(String),
+        couple_song_hint: 'Lagu',
+      });
+      await pending;
+      const status = failures.shift();
+      if (status === 0) return route.abort();
+      if (status) return route.fulfill({ status, json: {} });
+      const k = JSON.stringify(data);
+      const cache_hit = seen.has(k);
+      if (!cache_hit && seen.size === 3) return route.fulfill({ status: 429, json: {} });
+      seen.add(k);
       return route.fulfill({
-        status: 201,
         json: {
           quiz_session_id: id,
-          status: 'draft',
-          expires_at: new Date(Date.now() + 60000).toISOString(),
+          status: 'generated',
+          design_tokens,
+          cache_hit,
+          ai_fallback: current === 1,
+          remaining_generations: 3 - seen.size,
         },
       });
-    }
-    if (path === '/' + id + '/photo-upload-url') {
-      expect(data).toEqual({ content_type: 'image/webp', byte_size: expect.any(Number) });
-      return route.fulfill({
-        json: {
-          upload_url: 'https://upload.test/photo',
-          draft_photo_key: key,
-          expires_in_sec: 300,
-        },
-      });
-    }
-    if (path === '/' + id + '/extract-palette') {
-      if (data.draft_photo_key) {
-        expect(uploaded).toBe(true);
-        expect(data).toEqual({ draft_photo_key: key });
-      } else {
-        expect(data).toEqual({ sample_photo_id: expected[extracted.length % 4]![0] });
-        extracted.push(data.sample_photo_id);
+    });
+    const button = page.locator('.actions button').last();
+    const next = () => button.click();
+    const line = page.getByLabel(/Kalimat pembuka/);
+    const song = page.getByLabel(/Judul lagu kalian/);
+    for (const i of [0, 1, 2, 3]) {
+      current = i;
+      seen.clear();
+      await page.goto(studio);
+      await next();
+      if (!i) {
+        await page
+          .locator('input[type=file]')
+          .setInputFiles('apps/studio/public/quiz/SiniLJkXhMc.webp');
+        await expect(page.locator('.swatch i')).toHaveCount(5);
       }
-      return route.fulfill({
-        json: {
-          palette: {
-            ...tokens.palette,
-            source: data.draft_photo_key ? 'pca_photo' : 'sample_photo',
-          },
-        },
-      });
+      const src = '/quiz/' + samplePalettes[i]!.id + '.webp';
+      await page.locator('.samples button').nth(i).click();
+      await expect(page.locator('.cover img')).toHaveAttribute('src', src);
+      await expect(page.locator('.credit a')).toHaveAttribute(
+        'href',
+        'https://unsplash.com/photos/' + samplePalettes[i]!.id,
+      );
+      for (let k = 0; k < 3; k++) await next();
+      await contrast(button, i);
+      await song.fill('Lagu');
+      await line.fill('line 1');
+      if (!i) {
+        for (let k = 0; k < 5; k++) {
+          await next();
+          if (!k) {
+            await expect(page.locator('.highlight img')).toHaveAttribute('src', src);
+            const bars = page.locator('.highlight i');
+            await expect(bars).toHaveCount(5);
+            if (width === 390) await expect(bars.first()).not.toHaveAttribute('style', /transform/);
+            else await expect(bars.first()).toHaveAttribute('style', /transform/);
+            await expect(page.getByRole('status')).toHaveText('Menyusun halaman…');
+            const title = await page.locator('.highlight h1').boundingBox();
+            expect(title!.x + title!.width / 2).toBeCloseTo(width / 2, 0);
+            await inspect(page, 'loading-' + width);
+            release();
+          }
+          await expect(button).toContainText('Coba lagi');
+          await expect(line).toHaveValue('line 1');
+          await expect(song).toHaveValue('Lagu');
+        }
+      }
+      for (const n of i ? [1] : [1, 1, 2, 3, 4]) {
+        await line.fill('line ' + n);
+        await next();
+        if (n === 4) {
+          await expect(page.locator('.quiz [role=alert]')).toContainText('Batas');
+          await expect(page.locator('.result a').first()).toHaveAttribute('href', preview + id);
+          await expect(page.locator('.result a').last()).toHaveAttribute(
+            'href',
+            '/checkout?quiz_session_id=' + id,
+          );
+          break;
+        }
+        await expect(page).toHaveURL(preview + id);
+        await expect(page.locator('#cover img')).toHaveAttribute('src', studio + src);
+        await page.evaluate(
+          ({ origin, payload }) =>
+            window.dispatchEvent(
+              new MessageEvent('message', {
+                origin,
+                data: { type: 'CMS_PREVIEW_UPDATE', payload },
+              }),
+            ),
+          { origin: studio, payload: tokens },
+        );
+        expect(await page.locator('section').evaluateAll((els) => els.map((e) => e.id))).toEqual([
+          'cover',
+          'bride_groom',
+          'story',
+          'akad_resepsi',
+        ]);
+        await expect(page.locator('#gallery,#rsvp,#gift,#messages,#closing')).toHaveCount(0);
+        await contrast(page.locator('#cover a'), i);
+        if (!i && n === 1) await inspect(page, 'cover-' + width);
+        await page.locator('aside').scrollIntoViewIfNeeded();
+        await contrast(page.locator('aside a').first(), i);
+        if (!i && n === 1) await inspect(page, 'gate-' + width);
+        if (i) {
+          await page.getByText('Lihat 3 paket undangan').click();
+          await expect(page).toHaveURL(studio + '/checkout?quiz_session_id=' + id);
+          await expect(page.locator('h1').first()).toBeVisible();
+        } else {
+          await page.getByText('Ubah pilihan').click();
+          await expect(line).toHaveValue('line ' + n);
+          await expect(song).toHaveValue('Lagu');
+          await expect(page.locator('.quiz [role=status]')).toContainText(String(3 - n));
+        }
+      }
     }
-    expect(path).toBe('/' + id + '/generate');
-    generateCalls += 1;
-    expect(data).toEqual({
-      locale: 'id',
-      art_direction: 'editorial_magazine',
-      visual_pacing: 'warm_intimate',
-      event_format: 'intimate_modern',
-      palette_source: 'sample_photo',
-      sample_photo_id: 'L29XFVmRAKc',
-      tagline: expect.any(String),
-      couple_song_hint: null,
-    });
-    const k = JSON.stringify(data);
-    const cache_hit = seen.has(k);
-    if (!cache_hit && seen.size === 3) return route.fulfill({ status: 429, json: {} });
-    seen.add(k);
-    return route.fulfill({
-      json: {
-        quiz_session_id: id,
-        status: 'generated',
-        design_tokens: tokens,
-        cache_hit,
-        ai_fallback: false,
-        remaining_generations: 3 - seen.size,
-      },
-    });
+    await page.unrouteAll({ behavior: 'wait' });
   });
-  await page.goto('/');
-  const next = () => page.locator('.actions button').last().click();
-  await next();
-  await page.locator('input[type=file]').setInputFiles('apps/studio/public/quiz/SiniLJkXhMc.webp');
-  await expect(page.locator('.swatch i')).toHaveCount(5);
-  for (const [i, [sample, credit]] of expected.entries()) {
-    const thumb = page.locator('.samples button').nth(i);
-    await expect(thumb.locator('img')).toHaveAttribute('src', '/quiz/' + sample + '.webp');
-    await thumb.click();
-    await expect(page.locator('.cover img')).toHaveAttribute('src', '/quiz/' + sample + '.webp');
-    await expect(page.locator('.credit a')).toHaveText(credit);
-    await expect(page.locator('.credit a')).toHaveAttribute(
-      'href',
-      'https://unsplash.com/photos/' + sample,
-    );
-  }
-  expect(extracted).toEqual(expected.map(([sampleId]) => sampleId));
-  await page.locator('.samples button').first().click();
-  await expect(page.locator('.cover img')).toHaveAttribute('src', /L29XFVmRAKc/);
-  for (let i = 0; i < 3; i++) await next();
-  for (const n of [1, 1, 2, 3, 4]) {
-    await page.getByLabel(/Kalimat pembuka/).fill('line ' + n);
-    await next();
-    await expect(page.locator('.actions button').last()).toBeEnabled();
-    await expect(page.getByRole('status')).toContainText(String(Math.max(0, 3 - n)));
-  }
-  expect(generateCalls).toBe(5);
-  expect(await page.evaluate(() => sessionStorage.length)).toBe(0);
-  await expect(page.locator('.quiz').getByRole('alert')).toContainText('Batas');
-  await expect(page.locator('.result a').first()).toHaveAttribute(
-    'href',
-    'http://127.0.0.1:4312?session=' + id,
-  );
-  await page.locator('.result a').last().click();
-  await expect(page).toHaveURL('/checkout?quiz_session_id=' + id);
+}
+test('production preview rejects invalid sessions and keeps uploads private', async ({ page }) => {
+  await origins(page);
+  let calls = 0;
+  let response: object = draft;
+  await page.route(api + '**', (route) => {
+    calls++;
+    return route.fulfill(response);
+  });
+  const invalid = async (value: string) => {
+    await page.goto(preview + value);
+    await expect(page.getByText('Buat undangan baru')).toHaveAttribute('href', studio);
+  };
+  for (const s of ['', 'bad', '..%2Fsecrets', id + '&session=' + id]) await invalid(s);
+  expect(calls).toBe(0);
+  const generated = { ...draft, status: 'generated', design_tokens: tokens };
+  for (response of [
+    { status: 404 },
+    { status: 409 },
+    { status: 410 },
+    ...[
+      draft,
+      { ...generated, id: 'other' },
+      { ...generated, status: 'converted' },
+      { ...generated, expires_at: now },
+      { ...generated, design_tokens: null },
+      { ...generated, design_tokens: {} },
+    ].map((json) => ({ json })),
+  ])
+    await invalid(id);
+  response = {
+    json: {
+      ...generated,
+      draft_photo_key: 'drafts/' + id + '/photo.webp',
+      design_tokens: { ...tokens, palette: { ...tokens.palette, source: 'pca_photo' } },
+    },
+  };
+  await page.goto(preview + id);
+  await expect(page.locator('#cover')).toBeVisible();
+  await expect(page.locator('img')).toHaveCount(0);
+  await page.unrouteAll({ behavior: 'wait' });
 });

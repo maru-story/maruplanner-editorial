@@ -70,7 +70,7 @@
     }
     & a:last-child {
       background: var(--ink);
-      color: var(--paper);
+      color: var(--mp-on-primary);
     }
   }
   & figure {
@@ -138,7 +138,7 @@
   }
   & .action {
     background: var(--ink);
-    color: var(--paper);
+    color: var(--mp-on-primary);
     border: 1px solid var(--ink);
     justify-content: space-between;
     padding-left: 22px;
@@ -202,7 +202,7 @@
   }
   & #akad_resepsi {
     background: var(--ink);
-    color: var(--paper);
+    color: var(--mp-on-primary);
   }
   & .schedule {
     margin-block: 48px;

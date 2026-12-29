@@ -395,7 +395,7 @@ for (const [width, height] of [
     await expect(page.locator('aside a')).toHaveText(/Pilih paket/);
     await audit(page);
     await capture('aside', 'gate');
-    await expect(page.locator('aside a')).toHaveAttribute('href', 'http://127.0.0.1:4311/checkout');
+    await expect(page.locator('aside a')).toHaveAttribute('href', 'https://studio.maruplanner.test/checkout');
     await expect(page.getByRole('button', { name: /publish|terbitkan/i })).toHaveCount(0);
     const send = async (origin: string, payload: unknown) => {
       await page.evaluate(
@@ -429,7 +429,7 @@ for (const [width, height] of [
       ['quiet_timeless', 'open'],
       ['bold_kinetic', 'tight'],
     ]) {
-      await send('http://127.0.0.1:4311', { ...tokens, visual_pacing });
+      await send('https://studio.maruplanner.test', { ...tokens, visual_pacing });
       await expect(page.locator('main')).toHaveAttribute('data-rhythm', rhythm);
       await send(cms, { ...tokens, watermark_enabled: false, preview: false });
       await expect(page.locator('footer small')).toBeVisible();

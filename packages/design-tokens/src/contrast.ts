@@ -54,12 +54,22 @@ export function computeRelativeLuminance(hex: string): number {
   return 0.2126 * linearizeChannel(r) + 0.7152 * linearizeChannel(g) + 0.0722 * linearizeChannel(b);
 }
 
-export function computeContrastRatio(fgHex: string, bgHex: string): number {
+function rawContrastRatio(fgHex: string, bgHex: string): number {
   const fgLum = computeRelativeLuminance(fgHex);
   const bgLum = computeRelativeLuminance(bgHex);
   const lighter = Math.max(fgLum, bgLum);
   const darker = Math.min(fgLum, bgLum);
-  const raw = (lighter + 0.05) / (darker + 0.05);
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+export function primaryLabelColor(primary: string) {
+  return rawContrastRatio('#FFFFFF', primary) >= rawContrastRatio('#1C1917', primary)
+    ? '#FFFFFF'
+    : '#1C1917';
+}
+
+export function computeContrastRatio(fgHex: string, bgHex: string): number {
+  const raw = rawContrastRatio(fgHex, bgHex);
   return Math.round(raw * 100) / 100;
 }
 

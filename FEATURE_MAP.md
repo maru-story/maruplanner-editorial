@@ -36,7 +36,7 @@ DesignTokensV1 version 1.0.0 drives the section order. The renderer filters opti
 
 Nadia and Aris use warm_intimate and intimate_modern. Ayu and Bima use bold_kinetic and grand_celebration. They share the sample date, venue and Unsplash photography. Only the full Nadia sample and the Ayu preview show the watermark. Preview has no publish action. The checkout link uses NEXT_PUBLIC_STUDIO_URL with a fallback to https://studio.maruplanner.my.id/checkout.
 
-Only preview accepts CMS_PREVIEW_UPDATE with a validated DesignTokensV1 payload from the exact configured Studio or CMS origin (NEXT_PUBLIC_STUDIO_URL or NEXT_PUBLIC_CMS_URL). The checkout fallback grants no messaging access. Messages cannot reorder core sections or change watermark or preview access. Event lookup, persistence, entitlement and checkout handoff beyond the link remain deferred.
+Only the static MAR-17 preview accepts CMS_PREVIEW_UPDATE with a validated DesignTokensV1 payload from the exact configured Studio or CMS origin (NEXT_PUBLIC_STUDIO_URL or NEXT_PUBLIC_CMS_URL). The checkout fallback grants no messaging access. Messages cannot reorder core sections or change watermark or preview access. Event lookup, persistence, entitlement and checkout handoff beyond the link remain deferred.
 
 ## Local verification and CI
 
@@ -53,8 +53,16 @@ ERR-002 covers date errors and mobile obstruction. A wrong weekday fixture and a
 
 ## MAR-24 Studio quiz
 
-The root route keeps a draft in memory. Choose a sample or a JPG, PNG or WebP, replay pacing, choose an event and optionally add a line and song hint. The API receives a WebP up to 1200 px and 2 MiB via signed PUT or a sample ID, then Step 5 posts the MAR-20 snake_case payload to `POST /v1/studio/quiz-sessions/:id/generate` (`credentials: "omit"`) whenever `NEXT_PUBLIC_API_URL` is configured and displays the server `remaining_generations` count (`2 -> 1 -> 0`, handling `429` without losing the last generated preview). The last successful session links to NEXT_PUBLIC_EDITORIAL_URL with ?session= and /checkout?quiz_session_id=. MAR-25 owns preview rendering. The browser never enforces production IP limits.
+The root route keeps a draft in memory. Choose a sample or a JPG, PNG or WebP, replay pacing, choose an event and optionally add a line and song hint. The API receives a WebP up to 1200 px and 2 MiB via signed PUT or a sample ID, then Step 5 posts the MAR-20 snake_case payload to `POST /v1/studio/quiz-sessions/:id/generate` (`credentials: "omit"`) whenever `NEXT_PUBLIC_API_URL` is configured and displays the server `remaining_generations` count (`2 -> 1 -> 0`, handling `429` without losing the last generated preview). A successful generation opens the guarded preview immediately. The browser never enforces production IP limits.
 
 The four local WebPs are the approved MAR-21 free Unsplash samples by [Karsten Winegeart](https://unsplash.com/photos/L29XFVmRAKc), [Jakob Owens](https://unsplash.com/photos/mLIurLmSRAY), [Jakob Owens](https://unsplash.com/photos/SiniLJkXhMc) and [Foto Pettine](https://unsplash.com/photos/IfjHaIoAoqE).
 
 Run `npm run verify-editorial` for intercepted production API requests against a non-loopback `NEXT_PUBLIC_API_URL` (`https://api.maruplanner.test`) and browser PCA in the preview build. Without an API, local simulation requires `marketConfig.localFallback` (development or `preview` with `NEXT_PUBLIC_ALLOW_DEV_MOCK=true`, always blocked in production). Screenshots use the quiz-1, quiz-2 and quiz-5 prefixes in SCREENSHOT_DIR. Select only quiz journeys with Playwright grep "quiz".
+
+## MAR-25 guarded preview
+
+Studio uses the draft response `id`. Step 5 posts immediately and shows the selected photo with five swatches while the request is pending. A successful generation, including AI fallback, navigates to `NEXT_PUBLIC_EDITORIAL_URL/preview?session=<uuid>`. Studio keeps the latest successful answers, quota and photo in same-tab session storage. Storage denial can prevent resume. A 429 offers the last preview and checkout. Other generation failures keep the form available for retry.
+
+Editorial accepts one UUID before requesting `GET /v1/studio/quiz-sessions/:id` from NEXT_PUBLIC_API_URL without credentials or caching. It checks the unwrapped matching generated session, expiry, conversion and DesignTokensV1. Only cover, bride_groom, story and akad_resepsi render in that order. No CMS messages apply. Exact matches to all six sample colors use the existing Studio WebP. Private uploads get a text cover because the API supplies no readable photo URL. The gate links to the configured Studio origin at `/checkout?quiz_session_id=<uuid>` or `/?resume=<uuid>`.
+
+The production Playwright suite routes HTTPS Studio and Editorial origins to isolated ports 4311 and 4312. It intercepts generation and session reads, measures computed button colors and captures loading, cover and gate at 390×844 and 1440×900. Hosted generation remains a separate integration check.

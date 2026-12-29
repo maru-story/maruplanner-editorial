@@ -389,3 +389,47 @@ body:has(.quiz) {
     min-height: 144px;
   }
 }
+
+body:has(.highlight) {
+  width: 100%;
+}
+body:has(.highlight) .quizFooter {
+  display: none;
+}
+.highlight {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  min-height: 100dvh;
+  background: #28231f;
+  color: white;
+  font: 1rem var(--body);
+}
+.highlight img {
+  object-fit: cover;
+  opacity: .28;
+  z-index: -1;
+}
+.highlight h1 {
+  font: 400 clamp(3rem, 8vw, 8rem)/1.15 var(--display);
+  margin-block: 1rem;
+}
+.highlight div {
+  display: flex;
+  height: 5px;
+  margin: 0 auto 1rem;
+  width: min(60vw, 16rem);
+}
+.highlight i {
+  flex: 1;
+  transform-origin: left;
+}
+.quiz .result a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}

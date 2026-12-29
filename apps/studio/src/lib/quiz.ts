@@ -1,4 +1,5 @@
 import {
+  isSessionId,
   PaletteTokensSchema,
   validateTokenContrast,
   type VisualPacing,
@@ -67,12 +68,12 @@ export async function createDraft(locale: Locale, signal: AbortSignal): Promise<
   const draft = await request('', { art_direction: direction, locale }, signal);
   if (
     draft.status !== 'draft' ||
-    typeof draft.quiz_session_id !== 'string' ||
-    !/^[-\w]+$/.test(draft.quiz_session_id) ||
+    typeof draft.id !== 'string' ||
+    !isSessionId(draft.id) ||
     !(Date.parse(draft.expires_at) > Date.now())
   )
     throw new QuizError(410);
-  return draft.quiz_session_id;
+  return draft.id;
 }
 export async function extract(
   id: string,
@@ -185,7 +186,7 @@ export async function handoff(
   if (
     result.quiz_session_id !== id ||
     result.status !== 'generated' ||
-    ![0, 1, 2, 3].includes(result.remaining_generations)
+    ![0, 1, 2].includes(result.remaining_generations)
   )
     throw new QuizError(500);
   return result.remaining_generations;
