@@ -42,7 +42,8 @@ async function request<T>(
   const init: RequestInit = {
     method: body ? 'POST' : 'GET',
     cache: 'no-store',
-    ...(path === '/v1/auth/set-password' && { credentials: 'omit', redirect: 'error' }),
+    credentials: 'omit',
+    ...(path === '/v1/auth/set-password' && { redirect: 'error' }),
     headers: body ? { 'Content-Type': 'application/json', ...headers } : headers,
     body: JSON.stringify(body),
   };

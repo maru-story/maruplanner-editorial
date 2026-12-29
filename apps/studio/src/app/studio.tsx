@@ -1,4 +1,5 @@
 'use client';
+import { usePathname } from 'next/navigation';
 import { createContext, useContext, useRef, useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -33,19 +34,29 @@ export function Studio({ children }: { children: React.ReactNode }) {
     document.documentElement.lang = locale;
   }, [locale]);
   const next = locale === 'id' ? 'en' : 'id';
+  const switchLanguage = (
+    <button
+      lang={next}
+      onClick={() => {
+        sessionStorage.setItem('language', next);
+        set(next);
+      }}
+    >
+      {next === 'en' ? 'English' : 'Indonesia'}
+    </button>
+  );
+  if (usePathname() === '/')
+    return (
+      <language.Provider value={locale}>
+        {children}
+        <footer className="quizFooter">{switchLanguage}</footer>
+      </language.Provider>
+    );
   return (
     <language.Provider value={locale}>
       <header>
         <Link href="/">Maruplanner</Link>
-        <button
-          lang={next}
-          onClick={() => {
-            sessionStorage.setItem('language', next);
-            set(next);
-          }}
-        >
-          {next === 'en' ? 'English' : 'Indonesia'}
-        </button>
+        {switchLanguage}
       </header>
       <main ref={scope}>
         <aside>

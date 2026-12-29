@@ -2,7 +2,7 @@
 
 | Workspace | Surface | Purpose |
 | --- | --- | --- |
-| apps/studio (3001) | / | Indonesian or English entry to checkout |
+| apps/studio (3001) | / | Five-step Editorial Magazine quiz in Indonesian and English, with checkout access |
 | | /checkout | Choose Lite, Editorial or Signature, validate contact details and preview the invitation address |
 | | /checkout/simulator | Inspect a receipt and simulate payment in development or preview |
 | | /checkout/success | Verify the order and open the one-time password link |
@@ -50,3 +50,11 @@ Use Node 22, pnpm install --frozen-lockfile and pnpm exec playwright install chr
 ERR-001 addresses stiff presentation. Scoped GSAP motion, loaded photography, text contrast composited across translucent layers and checks for both normal and reduced motion support visual review. The screenshots still need human design judgment.
 
 ERR-002 covers date errors and mobile obstruction. A wrong weekday fixture and a fixed dock covering a footer must trip their respective validators. Layout checks cover scroll extremes, horizontal overflow and 44 px mobile controls.
+
+## MAR-24 Studio quiz
+
+The root route keeps a draft in memory. Choose a sample or a JPG, PNG or WebP, replay pacing, choose an event and optionally add a line and song hint. The API receives a WebP up to 1200 px and 2 MiB via signed PUT or a sample ID, then Step 5 posts the MAR-20 snake_case payload to `POST /v1/studio/quiz-sessions/:id/generate` (`credentials: "omit"`) whenever `NEXT_PUBLIC_API_URL` is configured and displays the server `remaining_generations` count (`2 -> 1 -> 0`, handling `429` without losing the last generated preview). The last successful session links to NEXT_PUBLIC_EDITORIAL_URL with ?session= and /checkout?quiz_session_id=. MAR-25 owns preview rendering. The browser never enforces production IP limits.
+
+The four local WebPs are the approved MAR-21 free Unsplash samples by [Karsten Winegeart](https://unsplash.com/photos/L29XFVmRAKc), [Jakob Owens](https://unsplash.com/photos/mLIurLmSRAY), [Jakob Owens](https://unsplash.com/photos/SiniLJkXhMc) and [Foto Pettine](https://unsplash.com/photos/IfjHaIoAoqE).
+
+Run `npm run verify-editorial` for intercepted production API requests against a non-loopback `NEXT_PUBLIC_API_URL` (`https://api.maruplanner.test`) and browser PCA in the preview build. Without an API, local simulation requires `marketConfig.localFallback` (development or `preview` with `NEXT_PUBLIC_ALLOW_DEV_MOCK=true`, always blocked in production). Screenshots use the quiz-1, quiz-2 and quiz-5 prefixes in SCREENSHOT_DIR. Select only quiz journeys with Playwright grep "quiz".

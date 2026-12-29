@@ -259,7 +259,7 @@ test('production Explicit Login Handoff ignores bearer and redirect paths', asyn
   const tenant = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
   const event = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
   for (const redirect_path of ['/login', '/other', 'https://evil.invalid', '/login?' + secret]) {
-    await page.route('http://127.0.0.1:4312/v1/auth/set-password', (route) =>
+    await page.route('https://api.maruplanner.test/v1/auth/set-password', (route) =>
       route.fulfill({
         json: {
           access_token: redirect_path === '/other' ? undefined : secret,
