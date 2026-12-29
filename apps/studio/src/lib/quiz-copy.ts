@@ -48,9 +48,14 @@ export const quizCopy = {
     left: 'Sisa pratinjau baru',
     view: 'Lihat pratinjau terakhir',
     retry: 'Coba lagi',
+    restart:
+      'Sesi ini sudah berakhir. Pilih Coba lagi untuk membuat sesi baru dengan pilihan kalian.',
+    reselect:
+      'Foto tidak tersedia lagi. Pilih kembali foto kalian. Jawaban lainnya masih tersimpan.',
     plans: 'Lihat 3 paket undangan',
     loading: ['Menata sampul…', 'Menyusun halaman…'],
-    exhausted: 'Batas pratinjau tercapai. Kalian masih bisa melihat hasil terakhir atau memilih paket.',
+    exhausted:
+      'Batas pratinjau tercapai. Kalian masih bisa melihat hasil terakhir atau memilih paket.',
     busy: 'Memproses…',
     error: 'Belum berhasil. Silakan coba lagi.',
     invalid: 'Foto tidak dapat dibaca. Pilih JPG, PNG atau WebP lain.',
@@ -115,6 +120,8 @@ export const quizCopy = {
     left: 'New previews left',
     view: 'Open last preview',
     retry: 'Try again',
+    restart: 'This session has ended. Select Try again to start a new session with your choices.',
+    reselect: 'Choose your photo again. Your other answers are still here.',
     plans: 'View 3 invitation plans',
     loading: ['Preparing the cover…', 'Arranging the pages…'],
     exhausted: 'Preview limit reached. You can still view your last preview or choose a plan.',

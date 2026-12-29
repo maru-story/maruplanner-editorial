@@ -17,12 +17,25 @@ export function savePreview(snapshot: Snapshot) {
   }
 }
 
-export function readPreview(): Snapshot | undefined {
+export function saveRecovery(answers: Answers, photo?: Photo) {
+  try {
+    sessionStorage.removeItem(key);
+    sessionStorage.setItem(key, JSON.stringify({ answers, photo }));
+    history.replaceState(history.state, '', '/?resume=retry');
+  } catch {
+    // The current form remains usable when storage is unavailable.
+  }
+}
+
+type Recovery = { id?: undefined; answers: Answers; photo?: Photo };
+
+export function readPreview(): Snapshot | Recovery | undefined {
   try {
     const id = new URLSearchParams(location.search).get('resume');
-    if (!id || !isSessionId(id)) return;
+    const retry = id === 'retry';
+    if (!id || (!retry && !isSessionId(id))) return;
     const data: Snapshot = JSON.parse(sessionStorage.getItem(key) ?? 'null');
-    if (data.id !== id || ![0, 1, 2].includes(data.left)) return;
+    if (retry ? data.id !== undefined : data.id !== id || ![0, 1, 2].includes(data.left)) return;
     const { photo, answers } = data;
     EventFormatSchema.parse(answers.event_format);
     VisualPacingSchema.parse(answers.visual_pacing);
@@ -31,21 +44,27 @@ export function readPreview(): Snapshot | undefined {
       typeof answers.copy.couple_song_hint !== 'string'
     )
       return;
+    if (!photo) return { answers };
     HexColorSchema.array().length(5).parse(photo.colors);
-    const sample = samples.find(([value]) => value === photo.source.sample_photo_id);
+    const sample = samples.find(
+      ([value]) => value === (retry ? photo.sample?.[0] : photo.source?.sample_photo_id),
+    );
     if (sample) {
       photo.sample = sample;
       photo.url = '/quiz/' + sample[0] + '.webp';
-      photo.source = { sample_photo_id: sample[0] };
+      photo.source = retry ? undefined : { sample_photo_id: sample[0] };
     } else {
-      const path = photo.source.draft_photo_key;
-      if (!path?.startsWith('drafts/' + id + '/') || !/^drafts\/[\w-]+\/[\w-]+\.webp$/.test(path))
+      const path = photo.source?.draft_photo_key;
+      if (
+        !retry &&
+        (!path?.startsWith('drafts/' + id + '/') || !/^drafts\/[\w-]+\/[\w-]+\.webp$/.test(path))
+      )
         return;
-      if (!/^data:image\/webp;base64,[A-Za-z0-9+/]+=*$/.test(photo.url)) return;
+      if (!/^data:image\/webp;base64,[A-Za-z0-9+/]+=*$/.test(photo.url)) return { answers };
       photo.sample = undefined;
-      photo.source = { draft_photo_key: path };
+      photo.source = retry || !path ? undefined : { draft_photo_key: path };
     }
-    return data;
+    return retry ? { answers, photo } : data;
   } catch {
     return;
   }

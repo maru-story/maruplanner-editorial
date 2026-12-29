@@ -190,7 +190,7 @@ for (const width of [390, 1440]) {
     await page.emulateMedia({ reducedMotion: width === 390 ? 'reduce' : 'no-preference' });
     let current = 0;
     const seen = new Set<string>();
-    const failures = [404, 409, 410, 422, 0];
+    const failures = [422, 0];
     let release!: () => void;
     const pending = new Promise<void>((r) => (release = r));
     const key = 'drafts/' + id + '/photo.webp';
@@ -308,7 +308,7 @@ for (const width of [390, 1440]) {
       await song.fill('Lagu');
       await line.fill('line 1');
       if (!i) {
-        for (let k = 0; k < 5; k++) {
+        for (let k = 0; k < 2; k++) {
           await next();
           if (!k) {
             await expect(page.locator('.highlight img')).toHaveAttribute('src', src);
@@ -419,3 +419,137 @@ test('production preview rejects invalid sessions and keeps uploads private', as
   await expect(page.locator('img')).toHaveCount(0);
   await page.unrouteAll({ behavior: 'wait' });
 });
+
+for (const scenario of [429, 404, 409, 410, 'missing file'] as const) {
+  const missing = scenario === 'missing file';
+  const status = missing ? 410 : scenario;
+  test('production recovery ' + scenario, async ({ page }) => {
+    await origins(page);
+    const fresh = 'a2c97741-ba0a-45fe-bad4-11975fac5a01';
+    const upload = status === 410;
+    let creates = 0,
+      dead = false,
+      puts = 0;
+    const generated: string[] = [];
+    const extracted: string[] = [];
+    await page.route('https://upload.test/**', async (route) => {
+      expect(route.request().postDataBuffer()!.toString('ascii', 8, 12)).toBe('WEBP');
+      puts++;
+      await route.fulfill({ status: 200 });
+    });
+    await page.route(api + '**', async (route) => {
+      const req = route.request();
+      const path = req.url().slice(api.length);
+      if (!path)
+        return route.fulfill({ status: 201, json: { ...draft, id: ++creates === 1 ? id : fresh } });
+      const session = path.split('/')[1]!;
+      if (dead && session === id) return route.fulfill({ status, json: {} });
+      if (req.method() === 'GET')
+        return route.fulfill({
+          json: { ...draft, id: session, status: 'generated', design_tokens: tokens },
+        });
+      const key = 'drafts/' + session + '/photo.webp';
+      if (path.endsWith('/photo-upload-url'))
+        return route.fulfill({
+          json: {
+            upload_url: 'https://upload.test/' + session,
+            draft_photo_key: key,
+            expires_in_sec: 300,
+          },
+        });
+      const data = req.postDataJSON();
+      const source = upload ? { draft_photo_key: key } : { sample_photo_id: 'L29XFVmRAKc' };
+      if (path.endsWith('/extract-palette')) {
+        expect(data).toEqual(source);
+        extracted.push(session);
+        return route.fulfill({
+          json: {
+            palette: upload
+              ? { ...tokens.palette, source: 'pca_photo' }
+              : samplePalettes[0]!.palette,
+          },
+        });
+      }
+      expect(path).toBe('/' + session + '/generate');
+      expect(data).toMatchObject({
+        ...source,
+        tagline: 'Bersama',
+        couple_song_hint: 'Melodi',
+        visual_pacing: 'bold_kinetic',
+        event_format: 'grand_celebration',
+      });
+      generated.push(session);
+      if (generated.length === (status === 429 ? 1 : 2)) {
+        dead = status !== 429;
+        return route.fulfill({ status, json: {} });
+      }
+      return route.fulfill({
+        json: {
+          quiz_session_id: session,
+          status: 'generated',
+          design_tokens: tokens,
+          remaining_generations: 2,
+          ai_fallback: false,
+          cache_hit: false,
+        },
+      });
+    });
+    await page.goto(studio);
+    const next = () => page.locator('.actions button').last().click();
+    await next();
+    if (upload)
+      await page
+        .locator('input[type=file]')
+        .setInputFiles('apps/studio/public/quiz/SiniLJkXhMc.webp');
+    else await page.locator('.samples button').first().click();
+    await expect(page.locator('.swatch i')).toHaveCount(5);
+    await next();
+    await page.getByText('Bold & Kinetic').click();
+    await next();
+    await page.getByText('Grand Celebration').click();
+    await next();
+    const line = page.getByLabel(/Kalimat pembuka/);
+    await line.fill('Bersama');
+    await page.getByLabel(/Judul lagu kalian/).fill('Melodi');
+    await next();
+    if (status !== 429) {
+      await page.getByText('Ubah pilihan').click();
+      await expect(line).toHaveValue('Bersama');
+      await next();
+    }
+    const alert = page.locator('.quiz [role=alert]');
+    await expect(alert).toBeVisible();
+    expect(await page.locator('.result a').count()).toBe(0);
+    if (status === 429) await expect(alert).toHaveText('Batas tercapai. Coba lagi nanti.');
+    else {
+      expect(await page.evaluate(() => JSON.stringify(sessionStorage))).not.toContain(id);
+      expect(page.url()).not.toContain(id);
+      if (missing)
+        await page.evaluate(() => {
+          const data = JSON.parse(sessionStorage.getItem('studio:latest')!);
+          delete data.photo.url;
+          sessionStorage.setItem('studio:latest', JSON.stringify(data));
+        });
+      if (status !== 404) await page.reload();
+      if (missing) {
+        await expect(alert).toContainText('Pilih kembali foto');
+        await page
+          .locator('input[type=file]')
+          .setInputFiles('apps/studio/public/quiz/SiniLJkXhMc.webp');
+        await expect(page.locator('.swatch i')).toHaveCount(5);
+        for (let k = 0; k < 3; k++) await next();
+      }
+      await expect(line).toHaveValue('Bersama');
+      await expect(page.getByLabel(/Judul lagu kalian/)).toHaveValue('Melodi');
+      await expect(page.locator('.result a')).toHaveCount(0);
+    }
+    if (missing) await next();
+    else await page.getByRole('button', { name: 'Coba lagi' }).click();
+    await expect(page).toHaveURL(preview + (dead ? fresh : id));
+    expect(creates).toBe(dead ? 2 : 1);
+    expect(extracted).toEqual(dead ? [id, fresh] : [id]);
+    expect(generated).toEqual(dead ? [id, id, fresh] : [id, id]);
+    expect(puts).toBe(upload ? 2 : 0);
+    await page.unrouteAll({ behavior: 'wait' });
+  });
+}

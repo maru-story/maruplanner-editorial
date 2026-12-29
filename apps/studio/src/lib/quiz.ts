@@ -27,7 +27,7 @@ export type Answers = {
 };
 export type Photo = {
   url: string;
-  source: Source;
+  source?: Source;
   palette_source: PaletteSource;
   colors: string[];
   sample?: Sample;

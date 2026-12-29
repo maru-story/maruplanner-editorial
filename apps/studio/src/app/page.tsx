@@ -20,7 +20,7 @@ import {
   type Answers,
 } from '../lib/quiz';
 import { primaryLabelColor } from '@maruplanner/design-tokens';
-import { editorialPreview, readPreview, savePreview, webpUrl } from '../lib/resume';
+import { editorialPreview, readPreview, saveRecovery, savePreview, webpUrl } from '../lib/resume';
 import { marketConfig } from '../lib/market-config';
 import './quiz.css';
 
@@ -107,11 +107,12 @@ export default function Quiz() {
   useEffect(() => {
     const snapshot = readPreview();
     if (!snapshot) return;
-    draft.current = snapshot.id;
+    draft.current = snapshot.id ?? '';
     setAnswers(snapshot.answers);
     setPhoto(snapshot.photo);
-    setLast({ id: snapshot.id, left: snapshot.left });
-    setStep(4);
+    if (snapshot.id) setLast({ id: snapshot.id, left: snapshot.left });
+    else setError(snapshot.photo ? q.restart : q.reselect);
+    setStep(snapshot.photo ? 4 : 1);
   }, []);
   useEffect(() => {
     heading.current?.focus({ preventScroll: true });
@@ -142,19 +143,24 @@ export default function Quiz() {
     } catch (e) {
       if (signal.aborted) return;
       const status = e instanceof QuizError ? e.status : 0;
-      if (step === 4) {
-        if (status === 429) {
-          setLast({ id: draft.current, left: 0 });
-          setError(q.exhausted);
-        } else setError(q.error);
-        return;
-      }
       if ([404, 409, 410].includes(status)) {
         draft.current = '';
         seen.current.clear();
-        setPhoto(undefined);
         setLast(undefined);
+        const local = photo && { ...photo, source: undefined };
+        setPhoto(local);
+        saveRecovery(answers, local);
+        if (step === 4 && local) {
+          setError(q.restart);
+          return;
+        }
         setStep(1);
+      } else if (step === 4) {
+        if (status === 429 && last && last.id === draft.current) {
+          setLast({ ...last, left: 0 });
+          setError(q.exhausted);
+        } else setError(status === 429 ? q.limit : q.error);
+        return;
       }
       setError(
         status === 409
@@ -202,17 +208,40 @@ export default function Quiz() {
     generating.current = true;
     void run(async (signal) => {
       if (!marketConfig.localFallback && !preview) throw new QuizError(503);
+      let bound = photo;
+      if (!photo.source) {
+        let input: Sample | Blob;
+        try {
+          input = photo.sample ?? (await (await fetch(photo.url, { signal })).blob());
+          if (input instanceof Blob && (!input.size || input.type !== 'image/webp'))
+            throw new Error();
+        } catch {
+          if (signal.aborted) return;
+          setPhoto(undefined);
+          saveRecovery(answers);
+          setStep(1);
+          setError(q.reselect);
+          return;
+        }
+        const fresh = draft.current || (await createDraft(locale, signal));
+        signal.throwIfAborted();
+        draft.current = fresh;
+        bound = await extract(fresh, input, photo.url, signal);
+        signal.throwIfAborted();
+        setPhoto(bound);
+      }
       const id = draft.current;
+      if (!id || !bound.source) throw new QuizError(422);
       const left = await handoff(
         id,
-        payload(answers, locale, photo.source, photo.palette_source),
+        payload(answers, locale, bound.source, bound.palette_source),
         signal,
         seen.current,
       );
       signal.throwIfAborted();
       setLast({ id, left });
       if (!marketConfig.localFallback && preview) {
-        savePreview({ id, left, answers, photo });
+        savePreview({ id, left, answers, photo: bound });
         window.location.assign(preview + '?session=' + encodeURIComponent(id));
         navigating.current = true;
       }
