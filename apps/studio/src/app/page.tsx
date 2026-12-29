@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState, useRef } from 'react';
+import Link from 'next/link';
 import Image from 'next/image';
 import { DM_Sans, Instrument_Serif } from 'next/font/google';
 import { useGSAP } from '@gsap/react';
@@ -13,7 +14,7 @@ import {
   createDraft,
   extract,
   payload,
-  generate,
+  handoff,
   type Photo,
   type Sample,
   type Answers,
@@ -42,14 +43,14 @@ export default function Quiz() {
   const [step, setStep] = useState(0);
   const [photo, setPhoto] = useState<Photo>();
   const [answers, setAnswers] = useState<Answers>({
-    visual_pacing: 'quiet_timeless',
+    visual_pacing: 'warm_intimate',
     event_format: 'intimate_modern',
     copy: { tagline: '', couple_song_hint: '' },
   });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [replay, play] = useState(0);
-  const [last, setLast] = useState<{ id: string; left: number }>();
+  const [last, setLast] = useState<{ id: string; left?: number }>();
   const draft = useRef('');
   const seen = useRef(new Set<string>());
   const current = useRef<AbortController | null>(null);
@@ -149,7 +150,12 @@ export default function Quiz() {
     if (!photo) return;
     void run(async (signal) => {
       const id = draft.current;
-      const left = await generate(id, payload(answers, locale, photo.source), signal, seen.current);
+      const left = await handoff(
+        id,
+        payload(answers, locale, photo.source, photo.palette_source),
+        signal,
+        seen.current,
+      );
       signal.throwIfAborted();
       setLast({ id, left });
     });
@@ -158,7 +164,8 @@ export default function Quiz() {
   const rhythm = step === 2;
   const preview = process.env.NEXT_PUBLIC_EDITORIAL_URL;
   return (
-    <div className={'quiz ' + display.variable + ' ' + body.variable}>
+    <>
+      <div className={'quiz ' + display.variable + ' ' + body.variable}>
       <header>
         Maruplanner
         <div>
@@ -276,7 +283,7 @@ export default function Quiz() {
                   </button>
                 ))}
               </div>
-              <div className="credit">
+              <div role="status" className="credit">
                 {photo ? q.palette : q.empty}
                 {photo?.sample && (
                   <a href={'https://unsplash.com/photos/' + photo.sample[0]}>{photo.sample[1]}</a>
@@ -337,11 +344,15 @@ export default function Quiz() {
                   />
                 </label>
               ))}
-              <p role="status">{last ? q.left + ' ' + last.left : q.quota}</p>
+              <p role="status">
+                {last?.left !== undefined ? q.left + ' ' + last.left : last ? q.ready : q.quota}
+              </p>
               {last && (
                 <div className="result">
                   {preview && (
-                    <a href={preview + '?session=' + encodeURIComponent(last.id)}>{q.view}</a>
+                    <a href={preview + '?session=' + encodeURIComponent(last.id)}>
+                      {last.left === undefined ? q.open : q.view}
+                    </a>
                   )}
                   <a href={'/checkout?quiz_session_id=' + encodeURIComponent(last.id)}>
                     {t.choose}
@@ -358,11 +369,36 @@ export default function Quiz() {
               </button>
             )}
             <button disabled={busy || (step === 1 && !photo)} onClick={advance}>
-              {busy ? q.busy : q.next[step]} <span aria-hidden="true">⟶</span>
+              {busy ? q.busy : q.next[step]}
+              <svg
+                aria-hidden="true"
+                width="23"
+                height="14"
+                viewBox="0 0 26 16"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.5"
+              >
+                <path d="M0 8H24M17 1l7 7-7 7" />
+              </svg>
             </button>
           </div>
         </div>
       </main>
     </div>
+      {!last && (
+        <Link className="directCheckout" href="/checkout">
+          {t.choose}
+        </Link>
+      )}
+      {last && step !== 4 && (
+        <Link
+          className="directCheckout"
+          href={'/checkout?quiz_session_id=' + encodeURIComponent(last.id)}
+        >
+          {t.choose}
+        </Link>
+      )}
+    </>
   );
 }

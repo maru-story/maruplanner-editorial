@@ -10,6 +10,10 @@ async function inspect(page: Page, name?: string) {
   const issues = await page.evaluate(() => {
     const failures: string[] = [];
     if (document.documentElement.scrollWidth > innerWidth) failures.push('overflow');
+    for (const el of document.querySelectorAll('*')) {
+      if (['fixed', 'sticky'].includes(getComputedStyle(el).position))
+        failures.push('dock ' + el.tagName);
+    }
     const controls = [
       ...document.querySelectorAll('.quiz button, .quiz summary,.quiz label,.quiz a'),
     ].map((el) => el.getBoundingClientRect());
@@ -31,6 +35,11 @@ async function inspect(page: Page, name?: string) {
 for (const width of [390, 1440]) {
   test('Studio quiz ' + width, async ({ page }) => {
     const reduced = width === 390;
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text());
+    });
     await page.setViewportSize({ width, height: reduced ? 844 : 900 });
     await page.emulateMedia({ reducedMotion: reduced ? 'reduce' : 'no-preference' });
     const click = (name: string) => page.getByRole('button', { name, exact: true }).click();
@@ -50,15 +59,15 @@ for (const width of [390, 1440]) {
       mimeType: 'image/jpeg',
       buffer: Buffer.from('broken'),
     });
-    await expect(page.getByRole('alert')).toBeVisible();
+    await expect(page.locator('.quiz').getByRole('alert')).toBeVisible();
     await click('Coba Pakai Foto Sampel');
     await expect(page.locator('.swatch i')).toHaveCount(5);
     await inspect(page, 'quiz-2-' + width);
     const first = await page.locator('.swatch').innerHTML();
     await next();
-    await page.getByText('Warm & Intimate').click();
-    await expect(page.getByRole('radio').nth(1)).toBeChecked();
-    await page.getByText('Warm & Intimate').click();
+    await page.getByText('Bold & Kinetic').click();
+    await expect(page.getByRole('radio').nth(2)).toBeChecked();
+    await page.getByText('Bold & Kinetic').click();
     if (reduced)
       await expect(page.locator('.names span').first()).not.toHaveAttribute('style', /transform/);
     else await expect(page.locator('.names span').first()).toHaveAttribute('style', /transform/);
@@ -76,8 +85,15 @@ for (const width of [390, 1440]) {
     expect(await page.locator('.swatch').innerHTML()).not.toBe(first);
     await page.locator('.samples button').nth(1).click();
     await expect(page.locator('.cover img')).toHaveAttribute('src', /mLIurLmSRAY/);
+    await file.setInputFiles({
+      name: 'bad-after.jpg',
+      mimeType: 'image/jpeg',
+      buffer: Buffer.from('corrupt'),
+    });
+    await expect(page.locator('.quiz').getByRole('alert')).toBeVisible();
+    await expect(page.locator('.cover img')).toHaveAttribute('src', /mLIurLmSRAY/);
     await next();
-    await expect(page.getByRole('radio').nth(1)).toBeChecked();
+    await expect(page.getByRole('radio').nth(2)).toBeChecked();
     await next();
     await expect(page.getByRole('radio').nth(1)).toBeChecked();
     await next();
@@ -85,6 +101,7 @@ for (const width of [390, 1440]) {
     await next();
     await expect(page.getByRole('status')).toContainText('2');
     await inspect(page);
+    expect(errors).toEqual([]);
   });
 }
 test('production quiz contract and last preview after 429', async ({ page }) => {
@@ -93,6 +110,13 @@ test('production quiz contract and last preview after 429', async ({ page }) => 
   const key = 'drafts/' + id + '/photo.webp';
   const seen = new Set<string>();
   let uploaded = false;
+  const expected = [
+    ['L29XFVmRAKc', 'Karsten Winegeart'],
+    ['mLIurLmSRAY', 'Jakob Owens'],
+    ['SiniLJkXhMc', 'Jakob Owens'],
+    ['IfjHaIoAoqE', 'Foto Pettine'],
+  ];
+  const extracted: string[] = [];
   await page.addInitScript(() => {
     const original = window.fetch;
     window.fetch = (url, options) => {
@@ -141,7 +165,10 @@ test('production quiz contract and last preview after 429', async ({ page }) => 
       if (data.draft_photo_key) {
         expect(uploaded).toBe(true);
         expect(data).toEqual({ draft_photo_key: key });
-      } else expect(data).toEqual({ sample_photo_id: 'L29XFVmRAKc' });
+      } else {
+        expect(data).toEqual({ sample_photo_id: expected[extracted.length % 4]![0] });
+        extracted.push(data.sample_photo_id);
+      }
       return route.fulfill({
         json: {
           palette: {
@@ -155,7 +182,7 @@ test('production quiz contract and last preview after 429', async ({ page }) => 
     expect(data).toEqual({
       locale: 'id',
       art_direction: 'editorial_magazine',
-      visual_pacing: 'quiet_timeless',
+      visual_pacing: 'warm_intimate',
       event_format: 'intimate_modern',
       palette_source: 'sample_photo',
       sample_photo_id: 'L29XFVmRAKc',
@@ -182,6 +209,18 @@ test('production quiz contract and last preview after 429', async ({ page }) => 
   await next();
   await page.locator('input[type=file]').setInputFiles('apps/studio/public/quiz/SiniLJkXhMc.webp');
   await expect(page.locator('.swatch i')).toHaveCount(5);
+  for (const [i, [sample, credit]] of expected.entries()) {
+    const thumb = page.locator('.samples button').nth(i);
+    await expect(thumb.locator('img')).toHaveAttribute('src', '/quiz/' + sample + '.webp');
+    await thumb.click();
+    await expect(page.locator('.cover img')).toHaveAttribute('src', '/quiz/' + sample + '.webp');
+    await expect(page.locator('.credit a')).toHaveText(credit);
+    await expect(page.locator('.credit a')).toHaveAttribute(
+      'href',
+      'https://unsplash.com/photos/' + sample,
+    );
+  }
+  expect(extracted).toEqual(expected.map(([sampleId]) => sampleId));
   await page.locator('.samples button').first().click();
   await expect(page.locator('.cover img')).toHaveAttribute('src', /L29XFVmRAKc/);
   for (let i = 0; i < 3; i++) await next();
@@ -191,7 +230,7 @@ test('production quiz contract and last preview after 429', async ({ page }) => 
     await expect(page.locator('.actions button').last()).toBeEnabled();
     await expect(page.getByRole('status')).toContainText(String(Math.max(0, 3 - n)));
   }
-  await expect(page.getByRole('alert')).toContainText('Batas');
+  await expect(page.locator('.quiz').getByRole('alert')).toContainText('Batas');
   await expect(page.locator('.result a').first()).toHaveAttribute(
     'href',
     'http://127.0.0.1:4312?session=' + id,

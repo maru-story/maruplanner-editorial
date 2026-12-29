@@ -85,3 +85,48 @@ it('rejects cross-session keys before PUT', async () => {
   ).rejects.toMatchObject({ status: 400 });
   expect(fetch).toHaveBeenCalledTimes(1);
 });
+it.each(['L29XFVmRAKc', 'mLIurLmSRAY', 'SiniLJkXhMc', 'IfjHaIoAoqE'])(
+  'serializes approved %s without a draft key',
+  (id) => {
+    const sample = samples.find(([value]) => value === id)!;
+    const body = JSON.parse(JSON.stringify(payload(answers, 'id', { sample_photo_id: sample[0] })));
+    expect(body).toMatchObject({ sample_photo_id: id, palette_source: 'sample_photo' });
+    expect(body).not.toHaveProperty('draft_photo_key');
+  },
+);
+it('supports preset palette_source fallback and rejects cross-source mismatches', () => {
+  expect(payload(answers, 'id', { sample_photo_id: samples[0][0] }, 'preset')).toMatchObject({
+    palette_source: 'preset',
+    sample_photo_id: 'L29XFVmRAKc',
+  });
+  expect(
+    payload(answers, 'id', { draft_photo_key: 'drafts/a/a.webp' }, 'preset'),
+  ).toMatchObject({
+    palette_source: 'preset',
+    draft_photo_key: 'drafts/a/a.webp',
+  });
+  expect(() =>
+    payload(answers, 'id', { sample_photo_id: samples[0][0] }, 'pca_photo'),
+  ).toThrow('400');
+  expect(() =>
+    payload(answers, 'id', { draft_photo_key: 'drafts/a/a.webp' }, 'sample_photo'),
+  ).toThrow('400');
+});
+it.each(['BOhDR9n4u2s', 'Ygbd3Jkj5BE', 'rQSauuUzx0w', 'ifjhaioaoqe', ''])(
+  'rejects stale sample %s before any request',
+  async (id) => {
+    const { extract, handoff } = await import('./quiz');
+    const fetch = vi.fn();
+    vi.stubGlobal('fetch', fetch);
+    const stale = JSON.parse(JSON.stringify({ sample_photo_id: id }));
+    expect(() => payload(answers, 'id', stale)).toThrow('400');
+    const signal = new AbortController().signal;
+    await expect(
+      extract('a', JSON.parse(JSON.stringify([id, 'old', 50])), '', signal),
+    ).rejects.toThrow('400');
+    await expect(
+      handoff('a', { ...stale, palette_source: 'sample_photo' }, signal, new Set()),
+    ).rejects.toThrow('400');
+    expect(fetch).not.toHaveBeenCalled();
+  },
+);
