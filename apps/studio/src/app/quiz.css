@@ -1,0 +1,364 @@
+body:has(.quiz) {
+  width: min(1292px, 100% - 40px);
+  background: #faf8f3;
+  color: #28231f;
+}
+.quiz {
+  --wine: #71392f;
+  --hair: #d3ccc2;
+  --muted: #514940;
+  --mp-text-muted: var(--muted);
+  --mp-font-body: var(--body);
+  font: 400 15px/1.45 var(--body);
+  min-height: 100svh;
+  padding-bottom: 48px;
+}
+.quiz header {
+  height: 68px;
+  font: 30px var(--display);
+  letter-spacing: -0.04em;
+}
+.quiz header > div,
+.segments,
+.actions,
+.credit,
+.result,
+.quizFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.quiz header > div {
+  font: 14px var(--body);
+  letter-spacing: 0;
+}
+.segments {
+  gap: 4px;
+}
+.segments i {
+  width: 16px;
+  height: 3px;
+  background: var(--hair);
+}
+.segments [data-on='true'] {
+  background: var(--wine);
+}
+.quiz main {
+  display: block;
+  min-height: 0;
+}
+.cover {
+  position: relative;
+  isolation: isolate;
+  height: clamp(175px, 26svh, 270px);
+  display: flex;
+  flex-direction: column;
+  justify-content: end;
+  color: white;
+  padding: 14px 18px;
+}
+.cover img,
+.cover:after {
+  z-index: -1;
+}
+.cover:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(transparent 12%, #0002 38%, #000b);
+}
+.names {
+  font: clamp(44px, 12.3vw, 72px)/1.1 var(--display);
+  letter-spacing: -0.045em;
+}
+.names span {
+  display: inline-block;
+}
+.cover time {
+  letter-spacing: 0.095em;
+  font-size: 12px;
+  margin-top: 6px;
+}
+.panel {
+  margin: 24px auto 0;
+  max-width: 548px;
+  min-width: 0;
+}
+.quiz h1 {
+  font: 400 clamp(38px, 10.5vw, 54px)/1 var(--display);
+  margin: 0;
+  outline: none;
+}
+.quiz p {
+  color: var(--muted);
+  margin: 10px 0 18px;
+}
+.quiz p[role='alert'] {
+  color: var(--wine);
+}
+.quiz small,
+.credit {
+  font: 14px/1.4 var(--body);
+  letter-spacing: 0;
+  color: var(--muted);
+}
+.quiz summary,
+.selected,
+.choice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  cursor: pointer;
+  min-height: 54px;
+  font: 26px/1.1 var(--display);
+  letter-spacing: -0.025em;
+}
+.quiz details,
+.selected,
+.choice {
+  border-bottom: 1px solid var(--hair);
+}
+.selected {
+  cursor: default;
+  border-top: 2px solid var(--wine);
+  min-height: 66px;
+  font-size: 30px;
+}
+.selected,
+.selected small,
+.choice:has(:checked),
+.quiz details[open] summary,
+.quiz summary:hover,
+.quiz .link:hover {
+  color: var(--wine);
+}
+.quiz summary small:after {
+  content: '＋';
+  margin-left: 10px;
+  color: #28231f;
+}
+.quiz details[open] small:after {
+  content: '−';
+}
+.quiz details p {
+  margin: 0 0 16px;
+}
+.quiz input[hidden] {
+  display: none;
+}
+.upload {
+  border: 1px dashed #898176;
+  background: #f0ebe3;
+  width: 100%;
+  min-height: 112px;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  font-size: 16px;
+}
+.quiz .link {
+  padding: 0 3px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  font-size: 14px;
+}
+.quiz .upload + .link {
+  color: var(--wine);
+  padding: 0;
+  margin-bottom: 10px;
+}
+.samples {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+.samples button {
+  position: relative;
+  aspect-ratio: 1.38;
+  padding: 0;
+  width: 100%;
+}
+.samples [aria-pressed='true'] {
+  outline: 2px solid var(--wine);
+  outline-offset: 2px;
+}
+.samples button:focus-visible {
+  outline: 3px solid #28231f;
+  outline-offset: 4px;
+}
+.credit {
+  min-height: 44px;
+}
+.credit a {
+  justify-content: end;
+  text-decoration: none;
+}
+.swatch {
+  display: flex;
+  height: 22px;
+}
+.swatch i {
+  flex: 1;
+}
+.choice {
+  margin: 0;
+  min-height: 74px;
+  padding: 8px 3px 8px 0;
+}
+.choice:first-child {
+  border-top: 1px solid var(--hair);
+}
+.choice small {
+  display: block;
+  margin-top: 5px;
+}
+.choice input {
+  width: 21px;
+  height: 21px;
+  min-height: 0;
+  flex: none;
+  accent-color: var(--wine);
+  cursor: pointer;
+  margin: 0;
+}
+.quiz label:not(.choice) {
+  font-weight: 400;
+  margin: 18px 0;
+}
+.quiz label:not(.choice) input {
+  min-height: 52px;
+  font: 18px var(--body);
+}
+.quiz [role='status'] {
+  font-size: 14px;
+  max-width: 32ch;
+  margin-top: 24px;
+}
+.actions {
+  margin-top: 22px;
+  gap: 16px;
+}
+.actions button:last-child {
+  flex: 1;
+  justify-content: center;
+  background: #28231f;
+  color: white;
+  min-height: 54px;
+  gap: 14px;
+  padding: 10px;
+}
+.actions button:hover:not(:disabled):last-child {
+  background: var(--wine);
+}
+.actions button:disabled {
+  background: #f0ebe3;
+  color: #514940;
+  cursor: default;
+}
+.actions span {
+  font: 24px serif;
+}
+.quizFooter {
+  color: #514940;
+  font: 14px sans-serif;
+}
+@media (max-width: 365px) {
+  .actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    gap: 4px;
+  }
+  .quiz header {
+    font-size: 25px;
+  }
+  .segments i {
+    width: 10px;
+  }
+  .quiz header > div {
+    font-size: 12px;
+  }
+  .selected {
+    font-size: 25px;
+  }
+  .quiz summary {
+    font-size: 22px;
+  }
+}
+@media (min-width: 600px) and (max-width: 899px) {
+  body:has(.quiz) {
+    max-width: 620px;
+  }
+  .panel {
+    margin-top: 36px;
+  }
+}
+@media (min-width: 900px) {
+  body:has(.quiz) {
+    width: min(1292px, 90%);
+  }
+  .quiz header {
+    height: 92px;
+    font-size: 36px;
+  }
+  .quiz header > div {
+    gap: 16px;
+  }
+  .segments i {
+    width: 36px;
+  }
+  .quiz main {
+    display: grid;
+    grid-template-columns: 48.3% 42.42%;
+    gap: 7.82%;
+    align-items: center;
+    min-height: calc(100svh - 140px);
+  }
+  .cover {
+    align-self: stretch;
+    height: auto;
+    min-height: 560px;
+    padding: 38px 7%;
+  }
+  .names {
+    font-size: clamp(78px, 7.8vw, 120px);
+  }
+  .cover time {
+    font-size: 14px;
+  }
+  .panel {
+    margin: 0;
+    width: 100%;
+    padding-bottom: 24px;
+  }
+  .quiz h1 {
+    font-size: clamp(56px, 5vw, 72px);
+  }
+  .quiz p {
+    font-size: 16px;
+    margin: 16px 0 32px;
+  }
+  .quiz summary,
+  .choice {
+    min-height: 66px;
+    font-size: 30px;
+  }
+  .selected {
+    min-height: 78px;
+    font-size: 36px;
+  }
+  .choice {
+    min-height: 92px;
+  }
+  .actions {
+    margin-top: 36px;
+  }
+  .actions button:last-child {
+    min-height: 58px;
+    font-size: 16px;
+  }
+  .upload {
+    min-height: 144px;
+  }
+}

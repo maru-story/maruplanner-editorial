@@ -10,6 +10,7 @@ const production = {
   NEXT_PUBLIC_APP_ENV: '',
   VERCEL_ENV: '',
   NEXT_PUBLIC_STUDIO_URL: 'http://127.0.0.1:4311',
+  NEXT_PUBLIC_EDITORIAL_URL: "http://127.0.0.1:4312",
   NEXT_PUBLIC_API_URL: 'http://127.0.0.1:4312',
   NEXT_PUBLIC_CMS_URL: 'https://cms.example.com/start',
   SCREENSHOT_DIR: resolve(process.env.SCREENSHOT_DIR || 'test-results'),
@@ -17,6 +18,7 @@ const production = {
 };
 const preview = {
   ...production,
+  NEXT_PUBLIC_QUIZ_TEST: "true",
   NEXT_PUBLIC_APP_ENV: 'preview',
   NEXT_PUBLIC_API_URL: '',
   NEXT_PUBLIC_CMS_URL: '',
@@ -34,7 +36,7 @@ const gates = [
   ['Vitest and UTC calendar', [['pnpm turbo test', preview], ['node scripts/checks/check-day-date.mjs']]],
   ['Image, credential and copy hygiene', [['node scripts/checks/check-hygiene.mjs']]],
   [
-    'Playwright checkout and visual checks',
+    'Playwright quiz, checkout and visual checks',
     [
       ['pnpm exec playwright test --grep production'],
       ['pnpm --filter @maruplanner/studio build', preview],
