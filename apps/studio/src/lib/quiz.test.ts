@@ -99,15 +99,13 @@ it('supports preset palette_source fallback and rejects cross-source mismatches'
     palette_source: 'preset',
     sample_photo_id: 'L29XFVmRAKc',
   });
-  expect(
-    payload(answers, 'id', { draft_photo_key: 'drafts/a/a.webp' }, 'preset'),
-  ).toMatchObject({
+  expect(payload(answers, 'id', { draft_photo_key: 'drafts/a/a.webp' }, 'preset')).toMatchObject({
     palette_source: 'preset',
     draft_photo_key: 'drafts/a/a.webp',
   });
-  expect(() =>
-    payload(answers, 'id', { sample_photo_id: samples[0][0] }, 'pca_photo'),
-  ).toThrow('400');
+  expect(() => payload(answers, 'id', { sample_photo_id: samples[0][0] }, 'pca_photo')).toThrow(
+    '400',
+  );
   expect(() =>
     payload(answers, 'id', { draft_photo_key: 'drafts/a/a.webp' }, 'sample_photo'),
   ).toThrow('400');
@@ -130,3 +128,40 @@ it.each(['BOhDR9n4u2s', 'Ygbd3Jkj5BE', 'rQSauuUzx0w', 'ifjhaioaoqe', ''])(
     expect(fetch).not.toHaveBeenCalled();
   },
 );
+it('calls POST /generate in production with VERCEL_ENV=production and never writes sessionStorage', async () => {
+  vi.stubEnv('NODE_ENV', 'production');
+  vi.stubEnv('VERCEL_ENV', 'production');
+  vi.stubEnv('NEXT_PUBLIC_APP_ENV', 'production');
+  vi.stubEnv('NEXT_PUBLIC_API_URL', 'https://api.maruplanner.my.id');
+  const setItem = vi.fn();
+  vi.stubGlobal('sessionStorage', { setItem });
+  const { handoff } = await import('./quiz');
+  const body = payload(answers, 'id', { sample_photo_id: 'L29XFVmRAKc' });
+  const fetch = vi
+    .fn()
+    .mockResolvedValueOnce(
+      Response.json({
+        quiz_session_id: 'sess-prod-1',
+        status: 'generated',
+        remaining_generations: 2,
+      }),
+    )
+    .mockResolvedValueOnce(Response.json({ error: 'RATE_LIMITED' }, { status: 429 }));
+  vi.stubGlobal('fetch', fetch);
+  const signal = new AbortController().signal;
+  await expect(handoff('sess-prod-1', body, signal, new Set())).resolves.toBe(2);
+  expect(fetch).toHaveBeenCalledWith(
+    'https://api.maruplanner.my.id/v1/studio/quiz-sessions/sess-prod-1/generate',
+    expect.objectContaining({
+      method: 'POST',
+      credentials: 'omit',
+      cache: 'no-store',
+      redirect: 'error',
+      body: JSON.stringify(body),
+    }),
+  );
+  await expect(handoff('sess-prod-1', body, signal, new Set())).rejects.toMatchObject({
+    status: 429,
+  });
+  expect(setItem).not.toHaveBeenCalled();
+});

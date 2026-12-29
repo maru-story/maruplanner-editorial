@@ -50,7 +50,7 @@ export default function Quiz() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [replay, play] = useState(0);
-  const [last, setLast] = useState<{ id: string; left?: number }>();
+  const [last, setLast] = useState<{ id: string; left: number }>();
   const draft = useRef('');
   const seen = useRef(new Set<string>());
   const current = useRef<AbortController | null>(null);
@@ -166,226 +166,224 @@ export default function Quiz() {
   return (
     <>
       <div className={'quiz ' + display.variable + ' ' + body.variable}>
-      <header>
-        Maruplanner
-        <div>
-          {q.step} {step + 1} {q.of} 5{' '}
-          <div className="segments">
-            {q.titles.map((label, i) => (
-              <i key={label} data-on={i <= step} />
-            ))}
-          </div>
-        </div>
-      </header>
-      <main>
-        <div className="cover">
-          <Image
-            unoptimized
-            priority
-            fill
-            src={photo?.url ?? sampleUrl(samples[0])}
-            alt={q.titles[1] ?? ''}
-            style={{ objectPosition: '50% ' + (cover?.[2] ?? 50) + '%' }}
-          />
-          <div ref={names} className="names">
-            <span>Nadia</span>{' '}
-            <span>
-              <em>&amp;</em>
-            </span>{' '}
-            <span>
-              <em>Aris</em>
-            </span>
-          </div>
-          <time dateTime="2027-02-14">{q.date}</time>
-        </div>
-        <div className="panel">
-          <h1 ref={heading} tabIndex={-1}>
-            {q.titles[step]}
-          </h1>
-          <p>{q.intro[step]}</p>
-          {step === 0 && (
-            <>
-              <div className="selected">
-                Editorial Magazine <small>✓ {q.chosen}</small>
-              </div>
-              {['Modern Gallery', 'Cinema', 'Music / Vinyl'].map((name, i) => (
-                <details key={name}>
-                  <summary>
-                    {name}
-                    <small>{q.soon}</small>
-                  </summary>
-                  <p>{q.styles[i]}</p>
-                </details>
-              ))}
-            </>
-          )}
-          {step === 1 && (
-            <>
-              <input
-                hidden
-                ref={file}
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                onChange={(e) => {
-                  const f = e.target.files?.[0];
-                  if (f) choose(f);
-                  e.target.value = '';
-                }}
-              />
-              <button
-                className="upload"
-                onClick={() => file.current?.click()}
-                onDragOver={(e) => e.preventDefault()}
-                onDrop={(e) => {
-                  e.preventDefault();
-                  const files = e.dataTransfer.files;
-                  if (files.length === 1) choose(files[0]!);
-                  else setError(q.invalid);
-                }}
-              >
-                <svg
-                  width="24"
-                  height="24"
-                  viewBox="0 0 24 24"
-                  aria-hidden="true"
-                  stroke="currentColor"
-                  fill="none"
-                  strokeWidth="1.5"
-                >
-                  <path d="M2 15v6h20v-6M12 16V2m-8 8 8-8 8 8" />
-                </svg>
-                {photo ? q.change : q.upload}
-                <small>JPG, PNG, WebP</small>
-              </button>
-              <button
-                className="link"
-                onClick={() =>
-                  choose(samples[(samples.findIndex((s) => s === photo?.sample) + 1) % 4]!)
-                }
-              >
-                {q.sample}
-              </button>
-              <div className="samples">
-                {samples.map((s, i) => (
-                  <button
-                    key={s[0]}
-                    aria-pressed={photo?.sample === s}
-                    aria-label={s[1] + ' · ' + (i + 1)}
-                    onClick={() => choose(s)}
-                  >
-                    <Image
-                      fill
-                      unoptimized
-                      alt=""
-                      src={sampleUrl(s)}
-                      style={{ objectPosition: '50% ' + s[2] + '%' }}
-                    />
-                  </button>
-                ))}
-              </div>
-              <div role="status" className="credit">
-                {photo ? q.palette : q.empty}
-                {photo?.sample && (
-                  <a href={'https://unsplash.com/photos/' + photo.sample[0]}>{photo.sample[1]}</a>
-                )}
-              </div>
-              {photo && (
-                <div className="swatch">
-                  {photo.colors.map((color, i) => (
-                    <i key={i} style={{ backgroundColor: color }} />
-                  ))}
-                </div>
-              )}
-            </>
-          )}
-          {(rhythm || step === 3) && (
-            <div role="radiogroup" aria-label={q.titles[step]}>
-              {(rhythm
-                ? ['Quiet & Timeless', 'Warm & Intimate', 'Bold & Kinetic']
-                : ['Intimate Modern', 'Grand Celebration', 'Modern Heritage (Adat)']
-              ).map((name, i) => (
-                <label key={name} className="choice">
-                  <div>
-                    {name}
-                    <small>{(rhythm ? q.pace : q.event)[i]}</small>
-                  </div>
-                  <input
-                    type="radio"
-                    name="choice"
-                    checked={
-                      rhythm ? answers.visual_pacing === pace[i] : answers.event_format === event[i]
-                    }
-                    onClick={() => play((n) => n + 1)}
-                    onChange={() =>
-                      setAnswers(
-                        rhythm
-                          ? { ...answers, visual_pacing: pace[i]! }
-                          : { ...answers, event_format: event[i]! },
-                      )
-                    }
-                  />
-                </label>
+        <header>
+          Maruplanner
+          <div>
+            {q.step} {step + 1} {q.of} 5{' '}
+            <div className="segments">
+              {q.titles.map((label, i) => (
+                <i key={label} data-on={i <= step} />
               ))}
             </div>
-          )}
-          {step === 4 && (
-            <>
-              {(['tagline', 'couple_song_hint'] as const).map((key) => (
-                <label key={key}>
-                  {key === 'tagline' ? q.tagline : q.song}
-                  <input
-                    disabled={busy}
-                    maxLength={key === 'tagline' ? 120 : undefined}
-                    placeholder={key === 'tagline' ? '' : q.hint}
-                    value={answers.copy[key]}
-                    onChange={(e) =>
-                      setAnswers({ ...answers, copy: { ...answers.copy, [key]: e.target.value } })
-                    }
-                  />
-                </label>
-              ))}
-              <p role="status">
-                {last?.left !== undefined ? q.left + ' ' + last.left : last ? q.ready : q.quota}
-              </p>
-              {last && (
-                <div className="result">
-                  {preview && (
-                    <a href={preview + '?session=' + encodeURIComponent(last.id)}>
-                      {last.left === undefined ? q.open : q.view}
-                    </a>
-                  )}
-                  <a href={'/checkout?quiz_session_id=' + encodeURIComponent(last.id)}>
-                    {t.choose}
-                  </a>
-                </div>
-              )}
-            </>
-          )}
-          {error && <p role="alert">{error}</p>}
-          <div className="actions">
-            {step > 0 && (
-              <button className="link" onClick={() => go(step - 1)}>
-                {q.back}
-              </button>
-            )}
-            <button disabled={busy || (step === 1 && !photo)} onClick={advance}>
-              {busy ? q.busy : q.next[step]}
-              <svg
-                aria-hidden="true"
-                width="23"
-                height="14"
-                viewBox="0 0 26 16"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.5"
-              >
-                <path d="M0 8H24M17 1l7 7-7 7" />
-              </svg>
-            </button>
           </div>
-        </div>
-      </main>
-    </div>
+        </header>
+        <main>
+          <div className="cover">
+            <Image
+              unoptimized
+              priority
+              fill
+              src={photo?.url ?? sampleUrl(samples[0])}
+              alt={q.titles[1] ?? ''}
+              style={{ objectPosition: '50% ' + (cover?.[2] ?? 50) + '%' }}
+            />
+            <div ref={names} className="names">
+              <span>Nadia</span>{' '}
+              <span>
+                <em>&amp;</em>
+              </span>{' '}
+              <span>
+                <em>Aris</em>
+              </span>
+            </div>
+            <time dateTime="2027-02-14">{q.date}</time>
+          </div>
+          <div className="panel">
+            <h1 ref={heading} tabIndex={-1}>
+              {q.titles[step]}
+            </h1>
+            <p>{q.intro[step]}</p>
+            {step === 0 && (
+              <>
+                <div className="selected">
+                  Editorial Magazine <small>✓ {q.chosen}</small>
+                </div>
+                {['Modern Gallery', 'Cinema', 'Music / Vinyl'].map((name, i) => (
+                  <details key={name}>
+                    <summary>
+                      {name}
+                      <small>{q.soon}</small>
+                    </summary>
+                    <p>{q.styles[i]}</p>
+                  </details>
+                ))}
+              </>
+            )}
+            {step === 1 && (
+              <>
+                <input
+                  hidden
+                  ref={file}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) choose(f);
+                    e.target.value = '';
+                  }}
+                />
+                <button
+                  className="upload"
+                  onClick={() => file.current?.click()}
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    const files = e.dataTransfer.files;
+                    if (files.length === 1) choose(files[0]!);
+                    else setError(q.invalid);
+                  }}
+                >
+                  <svg
+                    width="24"
+                    height="24"
+                    viewBox="0 0 24 24"
+                    aria-hidden="true"
+                    stroke="currentColor"
+                    fill="none"
+                    strokeWidth="1.5"
+                  >
+                    <path d="M2 15v6h20v-6M12 16V2m-8 8 8-8 8 8" />
+                  </svg>
+                  {photo ? q.change : q.upload}
+                  <small>JPG, PNG, WebP</small>
+                </button>
+                <button
+                  className="link"
+                  onClick={() =>
+                    choose(samples[(samples.findIndex((s) => s === photo?.sample) + 1) % 4]!)
+                  }
+                >
+                  {q.sample}
+                </button>
+                <div className="samples">
+                  {samples.map((s, i) => (
+                    <button
+                      key={s[0]}
+                      aria-pressed={photo?.sample === s}
+                      aria-label={s[1] + ' · ' + (i + 1)}
+                      onClick={() => choose(s)}
+                    >
+                      <Image
+                        fill
+                        unoptimized
+                        alt=""
+                        src={sampleUrl(s)}
+                        style={{ objectPosition: '50% ' + s[2] + '%' }}
+                      />
+                    </button>
+                  ))}
+                </div>
+                <div role="status" className="credit">
+                  {photo ? q.palette : q.empty}
+                  {photo?.sample && (
+                    <a href={'https://unsplash.com/photos/' + photo.sample[0]}>{photo.sample[1]}</a>
+                  )}
+                </div>
+                {photo && (
+                  <div className="swatch">
+                    {photo.colors.map((color, i) => (
+                      <i key={i} style={{ backgroundColor: color }} />
+                    ))}
+                  </div>
+                )}
+              </>
+            )}
+            {(rhythm || step === 3) && (
+              <div role="radiogroup" aria-label={q.titles[step]}>
+                {(rhythm
+                  ? ['Quiet & Timeless', 'Warm & Intimate', 'Bold & Kinetic']
+                  : ['Intimate Modern', 'Grand Celebration', 'Modern Heritage (Adat)']
+                ).map((name, i) => (
+                  <label key={name} className="choice">
+                    <div>
+                      {name}
+                      <small>{(rhythm ? q.pace : q.event)[i]}</small>
+                    </div>
+                    <input
+                      type="radio"
+                      name="choice"
+                      checked={
+                        rhythm
+                          ? answers.visual_pacing === pace[i]
+                          : answers.event_format === event[i]
+                      }
+                      onClick={() => play((n) => n + 1)}
+                      onChange={() =>
+                        setAnswers(
+                          rhythm
+                            ? { ...answers, visual_pacing: pace[i]! }
+                            : { ...answers, event_format: event[i]! },
+                        )
+                      }
+                    />
+                  </label>
+                ))}
+              </div>
+            )}
+            {step === 4 && (
+              <>
+                {(['tagline', 'couple_song_hint'] as const).map((key) => (
+                  <label key={key}>
+                    {key === 'tagline' ? q.tagline : q.song}
+                    <input
+                      disabled={busy}
+                      maxLength={key === 'tagline' ? 120 : undefined}
+                      placeholder={key === 'tagline' ? '' : q.hint}
+                      value={answers.copy[key]}
+                      onChange={(e) =>
+                        setAnswers({ ...answers, copy: { ...answers.copy, [key]: e.target.value } })
+                      }
+                    />
+                  </label>
+                ))}
+                <p role="status">{last ? q.left + ' ' + last.left : q.quota}</p>
+                {last && (
+                  <div className="result">
+                    {preview && (
+                      <a href={preview + '?session=' + encodeURIComponent(last.id)}>{q.view}</a>
+                    )}
+                    <a href={'/checkout?quiz_session_id=' + encodeURIComponent(last.id)}>
+                      {t.choose}
+                    </a>
+                  </div>
+                )}
+              </>
+            )}
+            {error && <p role="alert">{error}</p>}
+            <div className="actions">
+              {step > 0 && (
+                <button className="link" onClick={() => go(step - 1)}>
+                  {q.back}
+                </button>
+              )}
+              <button disabled={busy || (step === 1 && !photo)} onClick={advance}>
+                {busy ? q.busy : q.next[step]}
+                <svg
+                  aria-hidden="true"
+                  width="23"
+                  height="14"
+                  viewBox="0 0 26 16"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                >
+                  <path d="M0 8H24M17 1l7 7-7 7" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        </main>
+      </div>
       {!last && (
         <Link className="directCheckout" href="/checkout">
           {t.choose}

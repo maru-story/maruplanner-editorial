@@ -106,10 +106,11 @@ for (const width of [390, 1440]) {
 }
 test('production quiz contract and last preview after 429', async ({ page }) => {
   const id = 'quiz-24';
-  const base = 'http://127.0.0.1:4312/v1/studio/quiz-sessions';
+  const base = 'https://api.maruplanner.test/v1/studio/quiz-sessions';
   const key = 'drafts/' + id + '/photo.webp';
   const seen = new Set<string>();
   let uploaded = false;
+  let generateCalls = 0;
   const expected = [
     ['L29XFVmRAKc', 'Karsten Winegeart'],
     ['mLIurLmSRAY', 'Jakob Owens'],
@@ -179,6 +180,7 @@ test('production quiz contract and last preview after 429', async ({ page }) => 
       });
     }
     expect(path).toBe('/' + id + '/generate');
+    generateCalls += 1;
     expect(data).toEqual({
       locale: 'id',
       art_direction: 'editorial_magazine',
@@ -230,6 +232,8 @@ test('production quiz contract and last preview after 429', async ({ page }) => 
     await expect(page.locator('.actions button').last()).toBeEnabled();
     await expect(page.getByRole('status')).toContainText(String(Math.max(0, 3 - n)));
   }
+  expect(generateCalls).toBe(5);
+  expect(await page.evaluate(() => sessionStorage.length)).toBe(0);
   await expect(page.locator('.quiz').getByRole('alert')).toContainText('Batas');
   await expect(page.locator('.result a').first()).toHaveAttribute(
     'href',

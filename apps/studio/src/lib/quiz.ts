@@ -32,10 +32,7 @@ export type Photo = {
   sample?: Sample;
 };
 const api = process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, '');
-const local =
-  marketConfig.localFallback &&
-  (process.env.NODE_ENV !== 'production' ||
-    (process.env.NEXT_PUBLIC_QUIZ_TEST === 'true' && !process.env.VERCEL_ENV));
+const local = marketConfig.localFallback;
 const direction = 'editorial_magazine';
 export class QuizError extends Error {
   constructor(public status: number) {
@@ -124,10 +121,7 @@ export async function extract(
   else {
     const result = await request('/' + id + '/extract-palette', source, signal);
     const p = PaletteTokensSchema.parse(result.palette);
-    if (
-      !validateTokenContrast(p).pass ||
-      (p.source !== expectedSource && p.source !== 'preset')
-    )
+    if (!validateTokenContrast(p).pass || (p.source !== expectedSource && p.source !== 'preset'))
       throw new QuizError(422);
     palette_source = p.source;
     colors = [p.text_primary, p.primary, p.accent, p.surface, p.background];
@@ -140,7 +134,7 @@ export function payload(
   source: Source,
   paletteSource?: PaletteSource,
 ) {
-  if (('sample_photo_id' in source) === ('draft_photo_key' in source)) throw new QuizError(400);
+  if ('sample_photo_id' in source === 'draft_photo_key' in source) throw new QuizError(400);
   if ('sample_photo_id' in source) checkedSample(source.sample_photo_id);
   if (answers.copy.tagline.length > 120) throw new QuizError(400);
   const expected = source.sample_photo_id ? ('sample_photo' as const) : ('pca_photo' as const);
@@ -164,14 +158,12 @@ export function quota(seen: Set<string>, body: object) {
   seen.add(key);
   return 3 - seen.size;
 }
-// MAR-25 will consume the Studio handoff and own live generation.
-// Only the loopback verification server exercises the intercepted /generate contract.
 export async function handoff(
   id: string,
   body: ReturnType<typeof payload>,
   signal: AbortSignal,
   seen: Set<string>,
-): Promise<number | undefined> {
+): Promise<number> {
   signal.throwIfAborted();
   if ('sample_photo_id' in body && body.sample_photo_id !== undefined)
     checkedSample(body.sample_photo_id);
@@ -181,19 +173,14 @@ export async function handoff(
     !body.draft_photo_key.startsWith('drafts/' + id + '/')
   )
     throw new QuizError(400);
-  if (body.palette_source === 'sample_photo' && !('sample_photo_id' in body && body.sample_photo_id))
+  if (
+    body.palette_source === 'sample_photo' &&
+    !('sample_photo_id' in body && body.sample_photo_id)
+  )
     throw new QuizError(400);
   if (body.palette_source === 'pca_photo' && !('draft_photo_key' in body && body.draft_photo_key))
     throw new QuizError(400);
   if (local) return quota(seen, body);
-  if (
-    process.env.NEXT_PUBLIC_QUIZ_TEST !== 'true' ||
-    api !== 'http://127.0.0.1:4312' ||
-    process.env.VERCEL_ENV
-  ) {
-    sessionStorage.setItem('studio:quiz:' + id, JSON.stringify(body));
-    return undefined;
-  }
   const result = await request('/' + id + '/generate', body, signal);
   if (
     result.quiz_session_id !== id ||

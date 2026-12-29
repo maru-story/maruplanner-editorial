@@ -1,7 +1,5 @@
 export const quizCopy = {
   id: {
-    ready: 'Pilihan tersimpan di tab ini.',
-    open: 'Buka pratinjau',
     step: 'Langkah',
     of: 'dari',
     date: 'Minggu, 14 Februari 2027',
@@ -59,8 +57,6 @@ export const quizCopy = {
     large: 'Foto masih lebih dari 2 MB. Pilih foto lebih kecil.',
   },
   en: {
-    ready: 'Choices saved in this tab.',
-    open: 'Open preview',
     step: 'Step',
     of: 'of',
     date: 'Sunday, February 14, 2027',

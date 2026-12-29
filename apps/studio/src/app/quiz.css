@@ -314,7 +314,9 @@ body:has(.quiz) {
   body:has(.quiz) {
     max-width: 720px;
   }
-  .cover { height:32svh; }
+  .cover {
+    height: 32svh;
+  }
   .panel {
     margin-top: 36px;
   }
