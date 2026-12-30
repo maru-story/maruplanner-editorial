@@ -1,4 +1,4 @@
-import { parseHexRgb } from './contrast.js';
+import { parseHexRgb, primaryLabelColor } from './contrast.js';
 import {
   DesignTokensV1Schema,
   type DesignTokensV1,
@@ -42,6 +42,7 @@ export function generateCssVariables(input: DesignTokensV1): Record<string, stri
     '--mp-background': tokens.palette.background,
     '--mp-surface': tokens.palette.surface,
     '--mp-primary': tokens.palette.primary,
+    '--mp-on-primary': primaryLabelColor(tokens.palette.primary),
     '--mp-accent': tokens.palette.accent,
     '--mp-text-primary': tokens.palette.text_primary,
     '--mp-text-muted': tokens.palette.text_muted,

@@ -1,4 +1,5 @@
 import {
+  isSessionId,
   PaletteTokensSchema,
   validateTokenContrast,
   type VisualPacing,
@@ -26,7 +27,7 @@ export type Answers = {
 };
 export type Photo = {
   url: string;
-  source: Source;
+  source?: Source;
   palette_source: PaletteSource;
   colors: string[];
   sample?: Sample;
@@ -62,17 +63,17 @@ async function request(path: string, body: object, signal: AbortSignal) {
   signal.throwIfAborted();
   return result;
 }
-export async function createDraft(locale: Locale, signal: AbortSignal): Promise<string> {
+export async function createDraft(signal: AbortSignal): Promise<string> {
   if (local) return 'local-' + crypto.randomUUID();
-  const draft = await request('', { art_direction: direction, locale }, signal);
+  const draft = await request('', { art_direction: direction }, signal);
   if (
     draft.status !== 'draft' ||
-    typeof draft.quiz_session_id !== 'string' ||
-    !/^[-\w]+$/.test(draft.quiz_session_id) ||
+    typeof draft.id !== 'string' ||
+    !isSessionId(draft.id) ||
     !(Date.parse(draft.expires_at) > Date.now())
   )
     throw new QuizError(410);
-  return draft.quiz_session_id;
+  return draft.id;
 }
 export async function extract(
   id: string,
@@ -103,6 +104,7 @@ export async function extract(
       signal.throwIfAborted();
       const res = await fetch(upload_url, {
         method: 'PUT',
+        headers: { 'Content-Type': input.type },
         body: input,
         credentials: 'omit',
         cache: 'no-store',
@@ -145,9 +147,9 @@ export function payload(
     visual_pacing: answers.visual_pacing,
     event_format: answers.event_format,
     locale,
-    ...(source.sample_photo_id
-      ? { palette_source: resolvedSource, sample_photo_id: source.sample_photo_id }
-      : { palette_source: resolvedSource, draft_photo_key: source.draft_photo_key }),
+    palette_source: resolvedSource,
+    ...(resolvedSource === 'sample_photo' && { sample_photo_id: source.sample_photo_id }),
+    ...(resolvedSource === 'pca_photo' && { draft_photo_key: source.draft_photo_key }),
     tagline: answers.copy.tagline.trim() || undefined,
     couple_song_hint: answers.copy.couple_song_hint.trim() || null,
   };
@@ -185,7 +187,7 @@ export async function handoff(
   if (
     result.quiz_session_id !== id ||
     result.status !== 'generated' ||
-    ![0, 1, 2, 3].includes(result.remaining_generations)
+    ![0, 1, 2].includes(result.remaining_generations)
   )
     throw new QuizError(500);
   return result.remaining_generations;

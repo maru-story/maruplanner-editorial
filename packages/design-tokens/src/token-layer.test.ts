@@ -8,6 +8,7 @@ import {
   VisualPacingSchema,
   applyVisualPacing,
   computeContrastRatio,
+  primaryLabelColor,
   generateCssBlock,
   generateCssVariables,
   generateReducedMotionCss,
@@ -113,4 +114,33 @@ describe('Token Layer: Presets, Typography, CSS Variables, and WCAG Contrast', (
       'accent_on_background',
     ]);
   });
+});
+
+it('chooses the stronger label before rounding even when both ratios display as 4.18', () => {
+  expect(computeContrastRatio('#FFFFFF', '#8060FE')).toBe(4.18);
+  expect(computeContrastRatio('#1C1917', '#8060FE')).toBe(4.18);
+  expect(primaryLabelColor('#8060FE')).toBe('#1C1917');
+});
+
+it('avoids white on light primary and exposes a contrasting CSS label', () => {
+  const tokens = structuredClone(DEFAULT_DESIGN_TOKENS_V1);
+  for (const primary of ['#FFFFFF', '#1C1917']) {
+    tokens.palette.primary = primary;
+    const label = generateCssVariables(tokens)['--mp-on-primary']!;
+    expect(computeContrastRatio(label, primary)).toBeGreaterThanOrEqual(4.5);
+  }
+  expect(computeContrastRatio('#FFFFFF', '#FFFFFF')).toBe(1);
+});
+
+import { samplePalettes, identifySample } from './samples.js';
+
+it.each(samplePalettes)('matches both app labels on $id', ({ id, palette }) => {
+  expect(identifySample(palette)).toBe(id);
+  expect(identifySample({ ...palette, source: 'pca_photo' })).toBeUndefined();
+  const expected = ['L29XFVmRAKc', 'SiniLJkXhMc'].includes(id) ? '#FFFFFF' : '#1C1917';
+  expect(primaryLabelColor(palette.primary)).toBe(expected);
+  expect(generateCssVariables({ ...DEFAULT_DESIGN_TOKENS_V1, palette })['--mp-on-primary']).toBe(
+    expected,
+  );
+  expect(computeContrastRatio(expected, palette.primary)).toBeGreaterThanOrEqual(4.5);
 });

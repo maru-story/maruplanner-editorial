@@ -17,7 +17,7 @@ it('scales both orientations without upsampling or zero dimensions', () => {
 it('keeps answers independent of exclusive photo replacements and flattens copy', () => {
   const sample = payload(answers, 'en', { sample_photo_id: samples[0][0] });
   const upload = payload(answers, 'en', { draft_photo_key: 'drafts/a/a.webp' });
-  expect(sample).toEqual({
+  expect(sample).toStrictEqual({
     art_direction: 'editorial_magazine',
     locale: 'en',
     visual_pacing: 'warm_intimate',
@@ -27,11 +27,14 @@ it('keeps answers independent of exclusive photo replacements and flattens copy'
     palette_source: 'sample_photo',
     sample_photo_id: 'L29XFVmRAKc',
   });
-  expect(upload).not.toHaveProperty('sample_photo_id');
-  expect(upload).toMatchObject({
-    tagline: sample.tagline,
-    visual_pacing: sample.visual_pacing,
-    event_format: sample.event_format,
+  expect(upload).toStrictEqual({
+    art_direction: 'editorial_magazine',
+    locale: 'en',
+    visual_pacing: 'warm_intimate',
+    event_format: 'modern_heritage',
+    tagline: 'x'.repeat(120),
+    couple_song_hint: null,
+    draft_photo_key: 'drafts/a/a.webp',
     palette_source: 'pca_photo',
   });
   expect(() =>
@@ -94,15 +97,21 @@ it.each(['L29XFVmRAKc', 'mLIurLmSRAY', 'SiniLJkXhMc', 'IfjHaIoAoqE'])(
     expect(body).not.toHaveProperty('draft_photo_key');
   },
 );
-it('supports preset palette_source fallback and rejects cross-source mismatches', () => {
-  expect(payload(answers, 'id', { sample_photo_id: samples[0][0] }, 'preset')).toMatchObject({
-    palette_source: 'preset',
-    sample_photo_id: 'L29XFVmRAKc',
-  });
-  expect(payload(answers, 'id', { draft_photo_key: 'drafts/a/a.webp' }, 'preset')).toMatchObject({
-    palette_source: 'preset',
-    draft_photo_key: 'drafts/a/a.webp',
-  });
+it.each([{ sample_photo_id: 'L29XFVmRAKc' }, { draft_photo_key: 'drafts/old/a.webp' }] as const)(
+  'omits stale photo fields for preset fallback %j',
+  (source) => {
+    expect(payload(answers, 'id', source, 'preset')).toStrictEqual({
+      art_direction: 'editorial_magazine',
+      locale: 'id',
+      visual_pacing: 'warm_intimate',
+      event_format: 'modern_heritage',
+      tagline: 'x'.repeat(120),
+      couple_song_hint: null,
+      palette_source: 'preset',
+    });
+  },
+);
+it('rejects cross-source mismatches', () => {
   expect(() => payload(answers, 'id', { sample_photo_id: samples[0][0] }, 'pca_photo')).toThrow(
     '400',
   );
@@ -164,4 +173,60 @@ it('calls POST /generate in production with VERCEL_ENV=production and never writ
     status: 429,
   });
   expect(setItem).not.toHaveBeenCalled();
+});
+
+it('posts only art_direction when creating a draft', async () => {
+  vi.stubEnv('NEXT_PUBLIC_API_URL', 'https://api.test');
+  const { createDraft } = await import('./quiz');
+  const id = '84f1945a-8a14-4a87-87c7-cb71e4f5001b';
+  const fetch = vi
+    .fn()
+    .mockResolvedValue(
+      Response.json({
+        id,
+        status: 'draft',
+        expires_at: new Date(Date.now() + 60000).toISOString(),
+      }),
+    );
+  vi.stubGlobal('fetch', fetch);
+  const signal = new AbortController().signal;
+  expect(await createDraft(signal)).toBe(id);
+  expect(fetch).toHaveBeenCalledWith(
+    'https://api.test/v1/studio/quiz-sessions',
+    expect.objectContaining({
+      method: 'POST',
+      credentials: 'omit',
+      cache: 'no-store',
+      body: JSON.stringify({ art_direction: 'editorial_magazine' }),
+    }),
+  );
+});
+it('sets the signed WebP content type explicitly before browser inference', async () => {
+  vi.stubEnv('NEXT_PUBLIC_API_URL', 'https://api.test');
+  const { extract } = await import('./quiz');
+  const fetch = vi
+    .fn()
+    .mockResolvedValueOnce(
+      Response.json({
+        upload_url: 'https://upload.test/photo',
+        draft_photo_key: 'drafts/a/photo.webp',
+      }),
+    )
+    .mockResolvedValueOnce(new Response(null, { status: 503 }));
+  vi.stubGlobal('fetch', fetch);
+  const blob = new Blob(['x'], { type: 'image/webp' });
+  await expect(extract('a', blob, '', new AbortController().signal)).rejects.toMatchObject({
+    status: 503,
+  });
+  expect(fetch).toHaveBeenNthCalledWith(
+    2,
+    'https://upload.test/photo',
+    expect.objectContaining({
+      method: 'PUT',
+      credentials: 'omit',
+      cache: 'no-store',
+      headers: { 'Content-Type': 'image/webp' },
+      body: blob,
+    }),
+  );
 });

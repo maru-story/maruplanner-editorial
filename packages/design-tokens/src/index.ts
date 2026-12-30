@@ -47,6 +47,7 @@ export {
   parseHexRgb,
   computeRelativeLuminance,
   computeContrastRatio,
+  primaryLabelColor,
   validateTokenContrast,
   type ContrastPairKey,
   type ContrastFailure,
@@ -72,11 +73,7 @@ export {
   applyVisualPacing,
 } from './presets.js';
 
-export {
-  generateCssVariables,
-  generateReducedMotionCss,
-  generateCssBlock,
-} from './css-vars.js';
+export { generateCssVariables, generateReducedMotionCss, generateCssBlock } from './css-vars.js';
 
 export {
   UNSPLASH_UTM_SOURCE,
@@ -93,3 +90,6 @@ export {
   type SamplePhotoFetchResult,
   type FetchUnsplashSamplesOptions,
 } from './unsplash.js';
+export { identifySample, samplePalettes } from './samples.js';
+export const isSessionId = (id: string) =>
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id);
