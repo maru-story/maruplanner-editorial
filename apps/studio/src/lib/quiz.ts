@@ -63,9 +63,9 @@ async function request(path: string, body: object, signal: AbortSignal) {
   signal.throwIfAborted();
   return result;
 }
-export async function createDraft(locale: Locale, signal: AbortSignal): Promise<string> {
+export async function createDraft(signal: AbortSignal): Promise<string> {
   if (local) return 'local-' + crypto.randomUUID();
-  const draft = await request('', { art_direction: direction, locale }, signal);
+  const draft = await request('', { art_direction: direction }, signal);
   if (
     draft.status !== 'draft' ||
     typeof draft.id !== 'string' ||
@@ -104,6 +104,7 @@ export async function extract(
       signal.throwIfAborted();
       const res = await fetch(upload_url, {
         method: 'PUT',
+        headers: { 'Content-Type': input.type },
         body: input,
         credentials: 'omit',
         cache: 'no-store',
@@ -146,9 +147,9 @@ export function payload(
     visual_pacing: answers.visual_pacing,
     event_format: answers.event_format,
     locale,
-    ...(source.sample_photo_id
-      ? { palette_source: resolvedSource, sample_photo_id: source.sample_photo_id }
-      : { palette_source: resolvedSource, draft_photo_key: source.draft_photo_key }),
+    palette_source: resolvedSource,
+    ...(resolvedSource === 'sample_photo' && { sample_photo_id: source.sample_photo_id }),
+    ...(resolvedSource === 'pca_photo' && { draft_photo_key: source.draft_photo_key }),
     tagline: answers.copy.tagline.trim() || undefined,
     couple_song_hint: answers.copy.couple_song_hint.trim() || null,
   };

@@ -193,7 +193,7 @@ export default function Quiz() {
         }
       }
       signal.throwIfAborted();
-      const id = draft.current || (await createDraft(locale, signal));
+      const id = draft.current || (await createDraft(signal));
       signal.throwIfAborted();
       draft.current = id;
       const url = image instanceof Blob ? await webpUrl(image) : sampleUrl(image);
@@ -223,7 +223,7 @@ export default function Quiz() {
           setError(q.reselect);
           return;
         }
-        const fresh = draft.current || (await createDraft(locale, signal));
+        const fresh = draft.current || (await createDraft(signal));
         signal.throwIfAborted();
         draft.current = fresh;
         bound = await extract(fresh, input, photo.url, signal);

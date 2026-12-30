@@ -197,6 +197,7 @@ for (const width of [390, 1440]) {
     let uploaded = false;
     await page.route('https://upload.test/**', async (route) => {
       expect(route.request().method()).toBe('PUT');
+      expect(route.request().headers()['content-type']).toBe('image/webp');
       const bytes = route.request().postDataBuffer()!;
       expect(bytes.toString('ascii', 8, 12)).toBe('WEBP');
       expect(bytes.length).toBeLessThanOrEqual(2097152);
@@ -229,7 +230,7 @@ for (const width of [390, 1440]) {
       expect(req.method()).toBe('POST');
       const data = req.postDataJSON();
       if (!path) {
-        expect(data).toEqual({ art_direction: 'editorial_magazine', locale: 'id' });
+        expect(data).toStrictEqual({ art_direction: 'editorial_magazine' });
         return route.fulfill({ status: 201, json: draft });
       }
       if (path === '/' + id + '/photo-upload-url') {
@@ -427,12 +428,14 @@ for (const scenario of [429, 404, 409, 410, 'missing file'] as const) {
     await origins(page);
     const fresh = 'a2c97741-ba0a-45fe-bad4-11975fac5a01';
     const upload = status === 410;
+    const preset = status === 409 || missing;
     let creates = 0,
       dead = false,
       puts = 0;
     const generated: string[] = [];
     const extracted: string[] = [];
     await page.route('https://upload.test/**', async (route) => {
+      expect(route.request().headers()['content-type']).toBe('image/webp');
       expect(route.request().postDataBuffer()!.toString('ascii', 8, 12)).toBe('WEBP');
       puts++;
       await route.fulfill({ status: 200 });
@@ -440,8 +443,11 @@ for (const scenario of [429, 404, 409, 410, 'missing file'] as const) {
     await page.route(api + '**', async (route) => {
       const req = route.request();
       const path = req.url().slice(api.length);
-      if (!path)
+      if (!path) {
+        expect(req.method()).toBe('POST');
+        expect(req.postDataJSON()).toStrictEqual({ art_direction: 'editorial_magazine' });
         return route.fulfill({ status: 201, json: { ...draft, id: ++creates === 1 ? id : fresh } });
+      }
       const session = path.split('/')[1]!;
       if (dead && session === id) return route.fulfill({ status, json: {} });
       if (req.method() === 'GET')
@@ -464,15 +470,21 @@ for (const scenario of [429, 404, 409, 410, 'missing file'] as const) {
         extracted.push(session);
         return route.fulfill({
           json: {
-            palette: upload
-              ? { ...tokens.palette, source: 'pca_photo' }
-              : samplePalettes[0]!.palette,
+            palette: preset
+              ? { ...tokens.palette, source: 'preset' }
+              : upload
+                ? { ...tokens.palette, source: 'pca_photo' }
+                : samplePalettes[0]!.palette,
           },
         });
       }
       expect(path).toBe('/' + session + '/generate');
-      expect(data).toMatchObject({
-        ...source,
+      expect(req.method()).toBe('POST');
+      expect(data).toStrictEqual({
+        art_direction: 'editorial_magazine',
+        locale: 'id',
+        palette_source: preset ? 'preset' : upload ? 'pca_photo' : 'sample_photo',
+        ...(preset ? {} : source),
         tagline: 'Bersama',
         couple_song_hint: 'Melodi',
         visual_pacing: 'bold_kinetic',
